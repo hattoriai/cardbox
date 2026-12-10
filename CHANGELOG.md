@@ -7,6 +7,11 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+Masu's actions in the table, a board card's values for a card of your
+own, and dependencies with no known security advisories.
+
 ### Added
 
 - `Cardbox.Masu.table/1` takes Masu's actions (`Masu.Action`) and gives
@@ -15,6 +20,20 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `on_row_activate`, `on_select`, `selectable` and `cell_menu`.
 - `Cardbox.Narabe.card_values/4`: a card's values as the board's own card
   shows them, for a `:card` slot of your own.
+
+### Changed
+
+- Cardbox requires Ecto 3.14.3 or later (it was 3.13): earlier versions
+  have EEF-CVE-2026-118391, an unbounded query cache. Ecto SQL is now
+  `~> 3.14`.
+
+### Security
+
+- The lock file takes the fixed versions of the dependencies with security
+  advisories: Ecto 3.15.0, DBConnection 2.10.3, Phoenix 1.8.17,
+  Phoenix.HTML 4.4.0, Phoenix LiveView 1.2.16 and Plug 1.20.4. Phoenix,
+  Phoenix.HTML, Phoenix LiveView and Plug come from the views' libraries:
+  update them in your app's lock file too.
 
 ## [0.2.0] - 2026-10-26
 

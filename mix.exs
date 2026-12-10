@@ -1,7 +1,7 @@
 defmodule Cardbox.MixProject do
   use Mix.Project
 
-  @version "0.2.0"
+  @version "0.3.0"
   @source_url "https://github.com/hattoriai/cardbox"
 
   def project do
@@ -46,8 +46,8 @@ defmodule Cardbox.MixProject do
       # The collections, their fields, records, links and views: rows of
       # five tables in the app's database, on PostgreSQL or SQLite. The tests run
       # on SQLite, and on PostgreSQL with DATABASE_URL.
-      {:ecto, "~> 3.13"},
-      {:ecto_sql, "~> 3.13"},
+      {:ecto, "~> 3.14 and >= 3.14.3"},
+      {:ecto_sql, "~> 3.14"},
       {:ecto_sqlite3, "~> 0.22", only: [:dev, :test]},
       {:postgrex, "~> 0.19", only: :test},
       # The order of records and fields: Narabe's position keys, the same

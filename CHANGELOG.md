@@ -7,6 +7,11 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-10
+
+A table with no filters of its own, for an app that keeps a view's
+filters in its saved query.
+
 ### Added
 
 - `Cardbox.Masu.table/1` takes `filterable={false}`, for a grid with no

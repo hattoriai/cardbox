@@ -41,12 +41,16 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
        |> assign_new(:results, fn -> [] end)
        |> assign_new(:actor, fn -> nil end)
        |> assign_new(:added, fn -> [] end)
+       |> assign_new(:none, fn -> false end)
        |> assign_new(:label_id, fn -> nil end)}
     end
 
     @impl true
     def handle_event("search", %{"value" => query}, socket) do
-      {:noreply, assign(socket, query: query, results: search(socket.assigns, query))}
+      results = search(socket.assigns, query)
+
+      {:noreply,
+       assign(socket, query: query, results: results, none: query != "" and results == [])}
     end
 
     def handle_event("link", %{"id" => id}, socket) do
@@ -124,7 +128,7 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
             </button>
           </li>
         </ul>
-        <p :if={@query != "" and @results == []} class="cardbox-editor-empty">No records found</p>
+        <p :if={@none} class="cardbox-editor-empty">No records found</p>
       </fieldset>
       """
     end

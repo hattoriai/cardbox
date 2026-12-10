@@ -7,6 +7,23 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-10
+
+A table with no filters of its own, for an app that keeps a view's
+filters in its saved query.
+
+### Added
+
+- `Cardbox.Masu.table/1` takes `filterable={false}`, for a grid with no
+  filters of its own when the app's filters are the saved view's, and
+  Masu's `multi_sort`.
+
+### Fixed
+
+- The docs of `Cardbox.Masu.table/1`: a row action is given the grid's
+  row, a map with the record's id under `"id"`, not the id; the example
+  "Open" reads `&1["id"]`.
+
 ## [0.3.0] - 2026-12-10
 
 Masu's actions in the table, a board card's values for a card of your

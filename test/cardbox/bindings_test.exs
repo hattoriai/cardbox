@@ -169,12 +169,34 @@ defmodule Cardbox.BindingsTest do
       rendered = ~H"""
       <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} actor={{:scope, "ada"}}
         on_row_activate={@activate}>
-        <:row_action label="Open the record" navigate={&"/records/#{&1}"} />
+        <:row_action label="Open the record" navigate={&"/records/#{&1["id"]}"} />
       </Cardbox.Masu.table>
       """
 
       assert %{on_row_activate: ^activate, row_action: [%{label: "Open the record"}]} =
                grid_assigns(rendered)
+    end
+
+    test "filterable={false}: no filter bar, and no column filters; columns still sort", %{
+      collection: c
+    } do
+      assigns = %{c: c}
+
+      plain = ~H"""
+      <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} actor={{:scope, "ada"}} />
+      """
+
+      assert %{filter_bar: true, col: cols} = grid_assigns(plain)
+      assert Enum.all?(cols, &(&1.filterable != false))
+
+      rendered = ~H"""
+      <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} actor={{:scope, "ada"}}
+        filterable={false} />
+      """
+
+      assert %{filter_bar: false, col: cols} = grid_assigns(rendered)
+      assert cols != [] and Enum.all?(cols, &(&1.filterable == false))
+      refute Enum.any?(cols, &(&1[:sortable] == false))
     end
 
     # The assigns of the grid (a LiveComponent) the table renders.

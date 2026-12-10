@@ -37,13 +37,21 @@ if Code.ensure_loaded?(Masu.Source) do
     item of each row's menu (`:row_action`), of a column's header menu
     (`:header_action`), of a cell's menu (`:cell_action`), and on the rows
     selected (`:action`, with `selectable`), and `on_row_activate`, for a
-    click on a row's cells that do not edit. A record opened on a page of
-    its own:
+    click on a row's cells that do not edit. A row is the grid's map of the
+    record, its id under `"id"`. A record opened on a page of its own:
 
         <Cardbox.Masu.table cardbox={MyApp.Cardbox} collection={@collection} view={@view}
           actor={@user}>
-          <:row_action label="Open" navigate={&~p"/records/\#{&1}"} />
+          <:row_action label="Open" navigate={&~p"/records/\#{&1["id"]}"} />
         </Cardbox.Masu.table>
+
+    ## Filters
+
+    The person's sorts and filters narrow the view's query, for them alone
+    and until they leave. An app that saves a view's filters itself (the
+    query of your Cardbox module's `update_view`) gives `filterable={false}`: the grid
+    has no filters of its own, so a filter is always the view's, and its
+    columns still sort.
 
     ## Columns
 
@@ -85,9 +93,15 @@ if Code.ensure_loaded?(Masu.Source) do
     attr(:id, :string, default: nil)
     attr(:time_zone, :string, default: nil)
 
+    attr(:filterable, :boolean,
+      default: true,
+      doc:
+        "`false` for a grid with no filters of its own: no filter bar and no filter on a header, for an app whose filters are the saved view's; its columns still sort"
+    )
+
     attr(:rest, :global,
       include:
-        ~w(searchable height max_height wheel url history issho user scope locale selectable cell_menu on_select on_row_activate),
+        ~w(searchable height max_height wheel url history issho user scope locale selectable cell_menu on_select on_row_activate multi_sort),
       doc: "attributes of `Masu.Components.data_grid/1`"
     )
 
@@ -150,6 +164,8 @@ if Code.ensure_loaded?(Masu.Source) do
       {rich, plain} = Enum.split_with(columns, &rich?(fields[&1[:key]]))
       order = Enum.map_join(columns, ",", & &1[:key])
 
+      grid = if assigns.filterable, do: grid, else: Keyword.put(grid, :filter_bar, false)
+
       assigns =
         assign(assigns,
           grid: grid ++ [view: %{"cols" => order}],
@@ -174,6 +190,7 @@ if Code.ensure_loaded?(Masu.Source) do
           hidden={c[:hidden]}
           width={c[:width]}
           decimals={c[:decimals]}
+          filterable={@filterable}
         />
         <:col
           :for={c <- @rich}
@@ -186,6 +203,7 @@ if Code.ensure_loaded?(Masu.Source) do
           editable={c[:editable]}
           hidden={c[:hidden]}
           width={c[:width]}
+          filterable={@filterable}
         >
           <.cell field={@fields[c[:key]]} row={row} people={@people_by_id} />
         </:col>

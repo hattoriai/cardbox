@@ -37,12 +37,12 @@ if Code.ensure_loaded?(Masu.Source) do
     item of each row's menu (`:row_action`), of a column's header menu
     (`:header_action`), of a cell's menu (`:cell_action`), and on the rows
     selected (`:action`, with `selectable`), and `on_row_activate`, for a
-    click on a row's cells that do not edit. A record opened on a page of
-    its own:
+    click on a row's cells that do not edit. A row is the grid's map of the
+    record, its id under `"id"`. A record opened on a page of its own:
 
         <Cardbox.Masu.table cardbox={MyApp.Cardbox} collection={@collection} view={@view}
           actor={@user}>
-          <:row_action label="Open" navigate={&~p"/records/\#{&1}"} />
+          <:row_action label="Open" navigate={&~p"/records/\#{&1["id"]}"} />
         </Cardbox.Masu.table>
 
     ## Columns

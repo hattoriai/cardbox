@@ -169,7 +169,7 @@ defmodule Cardbox.BindingsTest do
       rendered = ~H"""
       <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} actor={{:scope, "ada"}}
         on_row_activate={@activate}>
-        <:row_action label="Open the record" navigate={&"/records/#{&1}"} />
+        <:row_action label="Open the record" navigate={&"/records/#{&1["id"]}"} />
       </Cardbox.Masu.table>
       """
 

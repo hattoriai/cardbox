@@ -151,6 +151,18 @@ defmodule Cardbox.CollectionsTest do
       assert Box.get(collection, a.id).data["tags"] == "Bug, UI"
     end
 
+    test "a person field that takes several people keeps its one; back, the first" do
+      collection = tasks!()
+      {:ok, record} = Box.insert(collection, %{"Title" => "x", "Owner" => "ada"})
+
+      {:ok, collection} = Box.update_field(collection, "owner", %{options: %{multiple: true}})
+      assert Box.get(collection, record.id).data["owner"] == ["ada"]
+
+      {:ok, _} = Box.update(collection, record.id, %{"Owner" => ["bo", "ada"]})
+      {:ok, collection} = Box.update_field(collection, "owner", %{options: %{multiple: false}})
+      assert Box.get(collection, record.id).data["owner"] == "bo"
+    end
+
     test "deleting a field deletes its values and takes it out of views" do
       collection = tasks!()
       a = insert!(collection, %{"Title" => "A", "Points" => 3})

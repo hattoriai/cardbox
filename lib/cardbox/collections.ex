@@ -107,7 +107,10 @@ defmodule Cardbox.Collections do
   ## Fields
 
   def add_field(mod, %Collection{} = collection, attrs, opts) do
+    attrs = stringify(attrs)
+
     with :ok <- Store.allow(mod, opts, :change_fields, collection),
+         :ok <- allow_other_side(mod, collection, attrs, opts),
          {:ok, {collection, field}} <-
            Store.transaction(mod, &add_one_field(mod, &1, collection, attrs)) do
       Store.broadcast(
@@ -122,8 +125,29 @@ defmodule Cardbox.Collections do
     end
   end
 
+  # A relation to another collection: the actor may link to its records
+  # (`:link_to`) and, for a two-way relation, which adds a field to it,
+  # change its fields as well.
+  defp allow_other_side(mod, collection, %{"type" => "relation", "options" => options}, opts)
+       when is_map(options) do
+    options = stringify(options)
+
+    with id when is_integer(id) and id != collection.id <- options["collection_id"],
+         %Collection{} = target <- get(mod, id),
+         :ok <- Store.allow(mod, opts, :link_to, target) do
+      if options["two_way"] == true,
+        do: Store.allow(mod, opts, :change_fields, target),
+        else: :ok
+    else
+      {:error, _} = error -> error
+      _other -> :ok
+    end
+  end
+
+  defp allow_other_side(_mod, _collection, _attrs, _opts), do: :ok
+
   defp add_one_field(mod, repo, collection, attrs) do
-    case do_add_field(mod, repo, collection, stringify(attrs)) do
+    case do_add_field(mod, repo, collection, attrs) do
       {:ok, collection, field} -> {:ok, {collection, field}}
       error -> error
     end
@@ -269,6 +293,9 @@ defmodule Cardbox.Collections do
         field.type in ~w(select multi_select status) ->
           drop_choices(repo, after_change, field, updated)
 
+        field.type == "person" and Type.kind(field) != Type.kind(updated) ->
+          reshape_people(repo, after_change, updated)
+
         true ->
           :ok
       end
@@ -400,6 +427,18 @@ defmodule Cardbox.Collections do
       true ->
         cast_or_nil(plain, new)
     end
+  end
+
+  # A person field that takes several people now, or one: one person is a
+  # list of one, and several are the first of them.
+  defp reshape_people(repo, collection, field) do
+    several? = Type.kind(field) == :list
+
+    each_record(repo, collection, fn record ->
+      value = Map.get(record.data, field.key)
+      value = if several?, do: List.wrap(value), else: value |> List.wrap() |> List.first()
+      put_value(record, field.key, value)
+    end)
   end
 
   # A relation that stops being one: its links and its other sides, gone.

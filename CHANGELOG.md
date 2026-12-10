@@ -7,6 +7,63 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+Importing a CSV file, the table's editors of several values, a picker of
+related records, and a gallery view. An app's `allow?/3` is asked
+`:link_to` (see Changed).
+
+### Added
+
+- `Cardbox.Import`: records from a CSV file (or tab- or
+  semicolon-separated), as a spreadsheet or Notion exports it. Its
+  columns are matched to fields by name, or added as fields of the type
+  their values have (numbers, money, percentages, dates, checkboxes,
+  links, emails, selects, multi-selects). Values are taken as people
+  write them (`1,200.50`, `$12.50`, `50%`, `December 31, 2026`, `Yes`,
+  `UI, Docs`), a select's new names are added to its choices, relations
+  link records by their titles, and people are found by name or email. A
+  value its field does not take is left empty and said (of ten
+  values or more, nine in ten of a type make the column that type), and
+  the records are added, all or none, as one event, `:records_imported`,
+  with them all (`Cardbox.Masu.relay/2` passes it on). Your module's
+  `import_table/4` runs it.
+- `Cardbox.Masu.table/1` edits the cells of several values: a
+  multi-select's choices and several people with a list to tick, and a
+  relation with a search of the related records. A multi-select takes
+  its choices' names apart by commas too (`"UI, Docs"`), so a paste
+  into its cell works, as do several people's names.
+- `Cardbox.RelationPicker`: the records a relation links to, in a form,
+  with a search of the related collection for others, for a form of your
+  own (a record's page). A record linked fires the form's change event,
+  as a box ticked does.
+- A `gallery` view type: `cover` (a file field's first image, or a URL
+  field), `card_fields`, `size` and `fit`. `Cardbox.Card` gives a card's
+  `title/2`, `cover/3` and `values/4`, with the titles of the records
+  relations link to (`titles/3`) and numbers in their unit (`50%`,
+  `1,200 JPY`).
+
+### Changed
+
+- A board's cards (`Cardbox.Narabe`) show numbers in their unit and with
+  their thousands apart, as `Cardbox.Card` does.
+- `gallery` is a view type of Cardbox's: an app with a view type of that
+  name of its own gives it another name.
+- `allow?/3` is asked `:link_to` of a collection a relation links to:
+  before a relation to it is added, before `Cardbox.RelationPicker`
+  searches it (it takes the `actor`; `Cardbox.Masu.table/1` gives its
+  own), and before an import finds its records by title. True by
+  default: answer whether the actor may read it.
+
+### Fixed
+
+- A person field changed to take several people keeps each record's
+  person, as a list of one; changed back, it keeps the first of them.
+  Their values stayed as they were, which the field's filters misread.
+- A two-way relation asks `allow?/3` for `:change_fields` on its other
+  collection too, which gains a field: an actor who may change one
+  collection's fields no longer adds a field to one they may not.
+
 ## [0.4.0] - 2026-12-10
 
 A table that saves its view's layout, pins columns, and shows money and

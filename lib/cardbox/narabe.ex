@@ -39,9 +39,7 @@ if Code.ensure_loaded?(Narabe.Components) do
 
     use Phoenix.Component
 
-    alias Cardbox.{Choice, Collection, Field, Record, Type, View}
-
-    @builtin Type.builtin()
+    alias Cardbox.{Collection, Field, Record, Type, View}
 
     @none "none"
 
@@ -78,8 +76,8 @@ if Code.ensure_loaded?(Narabe.Components) do
           columns: columns,
           cards: Enum.filter(records, &MapSet.member?(shown, column_of(&1, field))),
           title: Collection.title_field(collection),
-          card_fields: card_fields(collection, view),
-          people_names: Map.new(people, &{to_string(&1.id), &1.name}),
+          collection: collection,
+          view: view,
           movable: not Type.system?(field.type)
         )
 
@@ -108,7 +106,7 @@ if Code.ensure_loaded?(Narabe.Components) do
           <% else %>
             <div class="cardbox-card">
               <strong>{title(record, @title)}</strong>
-              <span :for={{card_field, text} <- values(record, @card_fields, @people_names)} title={card_field.name}>
+              <span :for={{card_field, text} <- Cardbox.Card.values(@collection, @view, record, people: @people)} title={card_field.name}>
                 {text}
               </span>
             </div>
@@ -275,67 +273,10 @@ if Code.ensure_loaded?(Narabe.Components) do
     slot of your own that keeps them (a card with a link, say).
     """
     @spec card_values(Collection.t(), View.t(), Record.t(), [map()]) :: [{Field.t(), String.t()}]
-    def card_values(%Collection{} = collection, %View{} = view, %Record{} = record, people \\ []) do
-      names = Map.new(people, &{to_string(&1.id), &1.name})
-      values(record, card_fields(collection, view), names)
-    end
-
-    defp card_fields(collection, %View{options: options}) do
-      for ref <- options["card_fields"] || [],
-          field = Collection.field(collection, ref),
-          do: field
-    end
+    def card_values(%Collection{} = collection, %View{} = view, %Record{} = record, people \\ []),
+      do: Cardbox.Card.values(collection, view, record, people: people)
 
     defp title(record, nil), do: "Record #{record.id}"
     defp title(record, field), do: Map.get(record.data, field.key) || "Untitled"
-
-    # A card's values, as words: those it has.
-    # A type of the app's is told its value as it is kept, as everywhere.
-    defp value_of(record, %Field{type: type} = field) when type not in @builtin,
-      do: {:kept, Map.get(record.data, field.key)}
-
-    defp value_of(record, field), do: Record.value(record, field)
-
-    defp values(record, fields, people) do
-      for field <- fields,
-          text = text(field, value_of(record, field), people),
-          text not in [nil, ""],
-          do: {field, text}
-    end
-
-    defp text(_field, value, _people) when value in [nil, false, []], do: nil
-
-    defp text(%Field{type: type} = field, id, _people) when type in ~w(select status) do
-      case Choice.find(Field.choices(field), id) do
-        %{"name" => name} -> name
-        nil -> nil
-      end
-    end
-
-    defp text(%Field{type: "multi_select"} = field, ids, _people) do
-      choices = Field.choices(field)
-      Enum.map_join(ids, ", ", &(Choice.find(choices, &1)["name"] || &1))
-    end
-
-    defp text(%Field{type: "person"}, ids, people) when is_list(ids),
-      do: Enum.map_join(ids, ", ", &Map.get(people, &1, &1))
-
-    defp text(%Field{type: "person"}, id, people), do: Map.get(people, id, id)
-    defp text(%Field{type: "checkbox"} = field, true, _people), do: field.name
-
-    defp text(%Field{type: "file"}, files, _people), do: Enum.map_join(files, ", ", & &1["name"])
-
-    defp text(%Field{type: type} = field, {:kept, value}, _people) when type not in @builtin,
-      do: Cardbox.FieldType.text(Type.app_type(type), field, value)
-
-    defp text(%Field{type: "relation"}, ids, _people),
-      do: "#{length(ids)} linked"
-
-    defp text(_field, %Date{} = date, _people), do: Calendar.strftime(date, "%-d %b %Y")
-
-    defp text(_field, %DateTime{} = dt, _people),
-      do: Calendar.strftime(dt, "%-d %b %Y %H:%M")
-
-    defp text(_field, value, _people), do: to_string(value)
   end
 end

@@ -202,15 +202,27 @@ defmodule Cardbox.Records do
            Store.transaction(mod, &do_insert_all(mod, &1, collection, list, opts)) do
       {records, linked} = records |> Enum.reverse() |> Enum.unzip()
 
+      broadcast_inserted(mod, collection, records, opts)
+
+      broadcast_linked(mod, Enum.concat(linked), opts)
+      {:ok, records}
+    end
+  end
+
+  # An import is one event, with all its records; else an event each.
+  defp broadcast_inserted(mod, collection, records, opts) do
+    if opts[:event] == :records_imported do
+      Store.broadcast(
+        mod,
+        Store.event(:records_imported, collection.id, opts, mod, records: records)
+      )
+    else
       for record <- records,
           do:
             Store.broadcast(
               mod,
               Store.event(:record_inserted, collection.id, opts, mod, record: record)
             )
-
-      broadcast_linked(mod, Enum.concat(linked), opts)
-      {:ok, records}
     end
   end
 

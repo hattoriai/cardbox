@@ -91,10 +91,47 @@ if Code.ensure_loaded?(Masu.Source) do
       doc: "attributes of `Masu.Components.data_grid/1`"
     )
 
-    slot(:action, doc: "an action on the rows selected, as Masu's (`Masu.Action`)")
-    slot(:row_action, doc: "an item of each row's menu, as Masu's: `navigate` to open a record")
-    slot(:header_action, doc: "an item of a column's header menu, as Masu's")
-    slot(:cell_action, doc: "an item of a cell's menu, as Masu's")
+    # Masu's actions (`Masu.Action`), with their attributes, for the grid.
+    slot :action, doc: "an action on the rows selected, as Masu's" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:confirm, :string)
+      attr(:danger, :boolean)
+      attr(:keep_selection, :boolean)
+    end
+
+    slot :row_action, doc: "an item of each row's menu, as Masu's: `navigate` to open a record" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:navigate, :any)
+      attr(:patch, :any)
+      attr(:show, :any)
+      attr(:disabled, :any)
+      attr(:confirm, :string)
+      attr(:danger, :boolean)
+    end
+
+    slot :header_action, doc: "an item of a column's header menu, as Masu's" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:js, :any)
+      attr(:columns, :list)
+      attr(:types, :list)
+      attr(:show, :any)
+    end
+
+    slot :cell_action, doc: "an item of a cell's menu, as Masu's" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:js, :any)
+      attr(:columns, :list)
+      attr(:types, :list)
+      attr(:show, :any)
+    end
 
     @doc "A collection as a Masu grid, with chips for choices, people and relations."
     def table(assigns) do

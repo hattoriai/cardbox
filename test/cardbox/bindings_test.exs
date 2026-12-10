@@ -109,7 +109,7 @@ defmodule Cardbox.BindingsTest do
       assert columns["points"][:pinned] == :end
       refute columns["status"][:pinned]
       assert columns["price"][:format] == [style: :currency, currency: "JPY"]
-      assert columns["share"][:format] == [style: :percent]
+      assert columns["share"][:format] == [style: :unit, unit: "percent"]
       refute columns["points"][:format]
     end
 

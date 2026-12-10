@@ -74,7 +74,7 @@ if Code.ensure_loaded?(Masu.Source) do
     | Field | Column |
     | --- | --- |
     | text, url, email, phone | `:text` |
-    | number | `:integer` (format `integer`) or `:number`; money and percentages in Masu's `format` |
+    | number | `:integer` (format `integer`) or `:number`; money in its currency, and a percent number as the percentage it holds (`50` is `50%`) |
     | checkbox | `:boolean` |
     | date | `:date`, or `:datetime` with a time |
     | select, status | `:enum` of the choices' names, in their order |
@@ -475,13 +475,15 @@ if Code.ensure_loaded?(Masu.Source) do
     defp decimals(%Field{options: %{"decimals" => d}}) when is_integer(d), do: [decimals: d]
     defp decimals(_field), do: []
 
-    # Money in its currency, and a share (0.125) as a percentage (12.5%),
-    # as Fude's charts show them.
+    # Money in its currency, and a percent number as the percentage it is
+    # (50 is 50%).
     defp format(%Field{options: %{"format" => "currency", "currency" => code}})
          when is_binary(code),
          do: [format: [style: :currency, currency: code]]
 
-    defp format(%Field{options: %{"format" => "percent"}}), do: [format: [style: :percent]]
+    defp format(%Field{options: %{"format" => "percent"}}),
+      do: [format: [style: :unit, unit: "percent"]]
+
     defp format(_field), do: []
 
     defp editable?(%Field{type: "person"} = field, people),

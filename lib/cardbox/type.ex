@@ -6,7 +6,7 @@ defmodule Cardbox.Type do
   | Type | A value | Options |
   | --- | --- | --- |
   | `text` | a text | `long`: a text of several lines |
-  | `number` | an integer or a number | `format`: `number`, `integer`, `percent` or `currency`; `decimals`; `currency` (`"EUR"`) |
+  | `number` | an integer or a number | `format`: `number`, `integer`, `percent` (the percentage: `50` is 50%) or `currency`; `decimals`; `currency` (`"EUR"`) |
   | `checkbox` | `true` or `false` | |
   | `date` | a day, or a moment with `time` | `time`: a day and a time, kept in UTC |
   | `select` | one of the choices | `choices` (`Cardbox.Choice`) |

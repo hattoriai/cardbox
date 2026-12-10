@@ -51,6 +51,9 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A person field changed to take several people keeps each record's
+  person, as a list of one; changed back, it keeps the first of them.
+  Their values stayed as they were, which the field's filters misread.
 - A two-way relation asks `allow?/3` for `:change_fields` on its other
   collection too, which gains a field: an actor who may change one
   collection's fields no longer adds a field to one they may not.

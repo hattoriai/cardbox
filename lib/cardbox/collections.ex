@@ -293,6 +293,9 @@ defmodule Cardbox.Collections do
         field.type in ~w(select multi_select status) ->
           drop_choices(repo, after_change, field, updated)
 
+        field.type == "person" and Type.kind(field) != Type.kind(updated) ->
+          reshape_people(repo, after_change, updated)
+
         true ->
           :ok
       end
@@ -424,6 +427,18 @@ defmodule Cardbox.Collections do
       true ->
         cast_or_nil(plain, new)
     end
+  end
+
+  # A person field that takes several people now, or one: one person is a
+  # list of one, and several are the first of them.
+  defp reshape_people(repo, collection, field) do
+    several? = Type.kind(field) == :list
+
+    each_record(repo, collection, fn record ->
+      value = Map.get(record.data, field.key)
+      value = if several?, do: List.wrap(value), else: value |> List.wrap() |> List.first()
+      put_value(record, field.key, value)
+    end)
   end
 
   # A relation that stops being one: its links and its other sides, gone.

@@ -1,7 +1,7 @@
 defmodule Cardbox.MixProject do
   use Mix.Project
 
-  @version "0.4.0"
+  @version "0.5.0"
   @source_url "https://github.com/hattoriai/cardbox"
 
   def project do

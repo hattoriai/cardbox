@@ -7,6 +7,12 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+Importing a CSV file, the table's editors of several values, a picker of
+related records, and a gallery view. An app's `allow?/3` is asked
+`:link_to` (see Changed).
+
 ### Added
 
 - `Cardbox.Import`: records from a CSV file (or tab- or
@@ -17,7 +23,7 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   write them (`1,200.50`, `$12.50`, `50%`, `December 31, 2026`, `Yes`,
   `UI, Docs`), a select's new names are added to its choices, relations
   link records by their titles, and people are found by name or email. A
-  value that is not one of its field is left empty and said (of ten
+  value its field does not take is left empty and said (of ten
   values or more, nine in ten of a type make the column that type), and
   the records are added, all or none, as one event, `:records_imported`,
   with them all (`Cardbox.Masu.relay/2` passes it on). Your module's
@@ -43,7 +49,6 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   their thousands apart, as `Cardbox.Card` does.
 - `gallery` is a view type of Cardbox's: an app with a view type of that
   name of its own gives it another name.
-
 - `allow?/3` is asked `:link_to` of a collection a relation links to:
   before a relation to it is added, before `Cardbox.RelationPicker`
   searches it (it takes the `actor`; `Cardbox.Masu.table/1` gives its

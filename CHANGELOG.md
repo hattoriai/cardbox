@@ -7,6 +7,18 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `Cardbox.Masu.table/1` takes `filterable={false}`, for a grid with no
+  filters of its own when the app's filters are the saved view's, and
+  Masu's `multi_sort`.
+
+### Fixed
+
+- The docs of `Cardbox.Masu.table/1`: a row action is given the grid's
+  row, a map with the record's id under `"id"`, not the id; the example
+  "Open" reads `&1["id"]`.
+
 ## [0.3.0] - 2026-12-10
 
 Masu's actions in the table, a board card's values for a card of your
@@ -18,9 +30,6 @@ own, and dependencies with no known security advisories.
   them to the grid: `:row_action` (an "Open" that opens a record on a page
   of its own), `:header_action`, `:cell_action` and `:action`, with
   `on_row_activate`, `on_select`, `selectable` and `cell_menu`.
-- `Cardbox.Masu.table/1` takes `filterable={false}`, for a grid with no
-  filters of its own when the app's filters are the saved view's, and
-  Masu's `multi_sort`.
 - `Cardbox.Narabe.card_values/4`: a card's values as the board's own card
   shows them, for a `:card` slot of your own.
 

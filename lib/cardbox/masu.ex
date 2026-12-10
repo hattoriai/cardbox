@@ -369,11 +369,13 @@ if Code.ensure_loaded?(Masu.Source) do
       [
         id: id,
         label: if(view, do: "#{collection.name}: #{view.name}", else: collection.name),
+        # The view's query only: its columns changed (a layout saved) are
+        # the same rows, which the grid does not read again.
         source:
           {__MODULE__.Source,
            mod: mod,
            collection: collection,
-           view: view,
+           view_query: view && view.query,
            people: people,
            opts: read_opts(mod, opts)},
         columns: columns(collection, view, people),
@@ -650,8 +652,7 @@ if Code.ensure_loaded?(Masu.Source) do
       %{state | query: wire}
     end
 
-    defp base(%{view: nil}), do: %{}
-    defp base(%{view: view}), do: view.query
+    defp base(state), do: Map.get(state, :view_query) || %{}
 
     @impl true
     def count(%{mod: mod, collection: collection, query: query, opts: opts}) do

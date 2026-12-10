@@ -56,7 +56,7 @@ defmodule Cardbox.BindingsTest do
 
       source =
         Source.init(
-          [mod: Box, collection: c, view: view, people: people, opts: []],
+          [mod: Box, collection: c, view_query: view.query, people: people, opts: []],
           []
         )
 
@@ -68,7 +68,7 @@ defmodule Cardbox.BindingsTest do
 
       everything =
         Source.init(
-          [mod: Box, collection: c, view: nil, people: people, opts: []],
+          [mod: Box, collection: c, view_query: nil, people: people, opts: []],
           []
         )
 

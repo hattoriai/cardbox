@@ -24,6 +24,9 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Cardbox's Masu grids need Masu 0.10 (`~> 0.10`).
+- A view's grid reads its rows again when the view's query changes, not
+  when its options do (a column moved or resized): its source holds the
+  query only.
 
 ## [0.3.1] - 2026-12-10
 

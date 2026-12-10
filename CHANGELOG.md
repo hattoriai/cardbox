@@ -17,9 +17,10 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   write them (`1,200.50`, `$12.50`, `50%`, `December 31, 2026`, `Yes`,
   `UI, Docs`), a select's new names are added to its choices, relations
   link records by their titles, and people are found by name or email. A
-  value that is not one of its field is left empty and said, and the
-  records are added, all or none, as one event, `:records_imported`, with
-  them all (`Cardbox.Masu.relay/2` passes it on). Your module's
+  value that is not one of its field is left empty and said (of ten
+  values or more, nine in ten of a type make the column that type), and
+  the records are added, all or none, as one event, `:records_imported`,
+  with them all (`Cardbox.Masu.relay/2` passes it on). Your module's
   `import_table/4` runs it.
 - `Cardbox.Masu.table/1` edits the cells of several values: a
   multi-select's choices and several people with a list to tick, and a

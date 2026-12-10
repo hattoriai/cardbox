@@ -66,6 +66,13 @@ defmodule Cardbox.ImportTest do
                {"number", %{"format" => "currency", "currency" => "USD"}}
 
       assert Import.infer(["50%", "12.5%"], []) == {"number", %{"format" => "percent"}}
+
+      # Of ten or more, a stray value or two does not make it text; of a
+      # few, every one counts.
+      assert Import.infer(Enum.map(1..9, &to_string/1) ++ ["N/A"], []) == {"number", %{}}
+      assert Import.infer(Enum.map(1..18, &to_string/1) ++ ["N/A", "?"], []) == {"number", %{}}
+      refute match?({"number", _}, Import.infer(Enum.map(1..7, &to_string/1) ++ ~w(N/A ? -), []))
+      refute match?({"number", _}, Import.infer(["1", "2", "N/A"], []))
       assert Import.infer(["December 1, 2026", "2026-12-02"], []) == {"date", %{}}
       assert Import.infer(["2026-12-02 10:00"], []) == {"date", %{"time" => true}}
       assert Import.infer(["https://a.example", "http://b.example/x"], []) == {"url", %{}}

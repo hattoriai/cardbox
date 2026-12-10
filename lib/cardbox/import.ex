@@ -215,7 +215,7 @@ defmodule Cardbox.Import do
   end
 
   defp checkbox_type(values, _opts) do
-    if Enum.all?(values, &(String.downcase(&1) in (@yes ++ @no) and &1 not in ["y", "n"])),
+    if mostly?(values, &(String.downcase(&1) in (@yes ++ @no) and &1 not in ["y", "n"])),
       do: {"checkbox", %{}}
   end
 
@@ -239,8 +239,8 @@ defmodule Cardbox.Import do
 
   defp text_type(values, _opts) do
     cond do
-      Enum.all?(values, &url?/1) -> {"url", %{}}
-      Enum.all?(values, &(&1 =~ ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) -> {"email", %{}}
+      mostly?(values, &url?/1) -> {"url", %{}}
+      mostly?(values, &(&1 =~ ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) -> {"email", %{}}
       true -> nil
     end
   end
@@ -253,18 +253,17 @@ defmodule Cardbox.Import do
     end
   end
 
+  # The values a type reads, if it reads enough of them: all of a few, or
+  # nine in ten of ten or more (a stray "N/A" is left empty and said).
   defp all_ok(values, fun) do
-    Enum.reduce_while(values, [], fn v, acc ->
-      case fun.(v) do
-        {:ok, x} -> {:cont, [x | acc]}
-        _ -> {:halt, nil}
-      end
-    end)
-    |> case do
-      nil -> nil
-      acc -> Enum.reverse(acc)
-    end
+    read = for v <- values, {:ok, x} <- [fun.(v)], do: x
+    if enough?(length(read), length(values)), do: read
   end
+
+  defp mostly?(values, fun), do: enough?(Enum.count(values, fun), length(values))
+
+  defp enough?(fit, count) when count < 10, do: fit == count
+  defp enough?(fit, count), do: fit * 10 >= count * 9
 
   # Money if every value has the same currency, a percentage if every
   # value has %.

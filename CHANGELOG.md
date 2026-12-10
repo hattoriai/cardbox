@@ -7,6 +7,11 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+A table that saves its view's layout, pins columns, and shows money and
+percentages. Needs Masu 0.10.1.
+
 ### Added
 
 - `Cardbox.Masu.table/1` takes `save_layout`: a column the person moves,

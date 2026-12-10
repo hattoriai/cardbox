@@ -204,8 +204,12 @@ defmodule Cardbox.RecordsTest do
       @impl Cardbox
       def allow?(%{role: :viewer}, action, _subject) when action != :create_collection, do: false
 
-      def allow?(%{only: name}, :change_fields, %Cardbox.Collection{name: other}),
-        do: name == other
+      # An actor that changes the fields of some collections, and reads some.
+      def allow?(%{changes: names}, :change_fields, %Cardbox.Collection{name: name}),
+        do: name in names
+
+      def allow?(%{reads: names}, :link_to, %Cardbox.Collection{name: name}),
+        do: name in names
 
       def allow?(_actor, _action, _subject), do: true
     end
@@ -235,7 +239,7 @@ defmodule Cardbox.RecordsTest do
       {:ok, theirs} =
         Strict.create_collection(%{name: "Theirs", fields: [%{name: "T", type: "text"}]})
 
-      actor = %{id: 3, only: "Mine"}
+      actor = %{id: 3, changes: ["Mine"], reads: ["Theirs"]}
       relation = fn two_way -> %{collection_id: theirs.id, two_way: two_way} end
 
       assert {:error, %Error{message: "not allowed to change fields"}} =
@@ -249,6 +253,53 @@ defmodule Cardbox.RecordsTest do
                Strict.add_field(mine, %{name: "One", type: "relation", options: relation.(false)},
                  actor: actor
                )
+
+      assert {:error, %Error{message: "not allowed to link to"}} =
+               Strict.add_field(mine, %{name: "Two", type: "relation", options: relation.(false)},
+                 actor: %{actor | reads: []}
+               )
+    end
+
+    test "a collection one may not link to is not searched, nor its titles read" do
+      {:ok, theirs} =
+        Strict.create_collection(%{name: "Theirs", fields: [%{name: "T", type: "text"}]})
+
+      {:ok, _} = Strict.insert(theirs, %{"T" => "Secret"})
+
+      {:ok, mine} =
+        Strict.create_collection(%{
+          name: "Mine",
+          fields: [
+            %{name: "T", type: "text"},
+            %{name: "Link", type: "relation", options: %{collection_id: theirs.id}}
+          ]
+        })
+
+      field = Cardbox.Collection.field(mine, "Link")
+
+      search = fn actor ->
+        socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, myself: nil, flash: %{}}}
+
+        {:ok, socket} =
+          Cardbox.RelationPicker.update(
+            %{id: "r", cardbox: Strict, field: field, name: "n", linked: [], actor: actor},
+            socket
+          )
+
+        {:noreply, socket} =
+          Cardbox.RelationPicker.handle_event("search", %{"value" => "Secret"}, socket)
+
+        socket.assigns.results
+      end
+
+      assert [{_id, "Secret"}] = search.(%{id: 1, reads: ["Theirs"]})
+      assert search.(%{id: 1, reads: []}) == []
+
+      {:ok, table} = Cardbox.Import.read("T,Link\nA,Secret\n")
+      columns = Cardbox.Import.columns(mine, table)
+
+      {:ok, %{skipped: [{1, "Link", _message}]}} =
+        Strict.import_table(mine, table, columns, actor: %{id: 1, reads: []})
     end
   end
 end

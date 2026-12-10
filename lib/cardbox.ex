@@ -91,8 +91,15 @@ defmodule Cardbox do
   the collection's attributes), `:update_collection`, `:delete_collection`,
   `:change_fields`, `:insert`, `:update`, `:delete`, `:move`, `:save_view`
   and `:delete_view` (the subject is the collection). True by default.
-  Reads are not asked: scope the collections a person reads, as your app
-  scopes its own records.
+
+  `:link_to` is asked of a collection a relation links to: before a
+  relation to it is added (a two-way relation asks `:change_fields` of it
+  too: it gains a field), before `Cardbox.RelationPicker` searches it, and
+  before an import finds its records by their titles. Answer whether the
+  actor may read it.
+
+  Other reads are not asked: scope the collections a person reads, as
+  your app scopes its own records.
   """
   @callback allow?(actor :: term(), action :: atom(), subject :: term()) :: boolean()
 

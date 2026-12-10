@@ -13,8 +13,10 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
         </.form>
 
     `linked` are the records it links to now, `{id, title}`
-    (`Cardbox.Card.titles/3` gives the titles). `Cardbox.Masu.table/1`
-    edits a relation's cell with it.
+    (`Cardbox.Card.titles/3` gives the titles). `actor` is who searches:
+    the related collection is searched only if your module's `allow?/3`
+    lets them link to it (`:link_to`). `Cardbox.Masu.table/1` edits a
+    relation's cell with it, as its actor.
     """
     use Phoenix.LiveComponent
 
@@ -32,6 +34,7 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
        |> assign(assigns)
        |> assign(linked: linked, query: socket.assigns[:query] || "")
        |> assign_new(:results, fn -> [] end)
+       |> assign_new(:actor, fn -> nil end)
        |> assign_new(:label_id, fn -> nil end)}
     end
 
@@ -57,8 +60,9 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
     # links to.
     defp search(_assigns, ""), do: []
 
-    defp search(%{cardbox: mod, field: field, linked: linked}, query) do
+    defp search(%{cardbox: mod, field: field, linked: linked, actor: actor}, query) do
       with %Collection{} = related <- mod.get_collection(field.options["collection_id"]),
+           true <- mod.allow?(actor, :link_to, related),
            title = Collection.title_field(related),
            {:ok, records} <- mod.list(related, %{"search" => query}, limit: @limit) do
         for r <- records,

@@ -502,7 +502,7 @@ defmodule Cardbox.Import do
          {:ok, collection, columns} <- add_fields(mod, collection, columns, opts),
          {:ok, collection} <- add_choices(mod, collection, table, columns, opts) do
       fields = Map.new(columns, &{&1["index"], Collection.field(collection, &1["field"])})
-      titles = titles(mod, collection, table, columns)
+      titles = titles(mod, collection, table, columns, opts)
 
       {list, skipped} =
         table.rows
@@ -605,8 +605,8 @@ defmodule Cardbox.Import do
   defp choice_names(_type, _table, _i), do: []
 
   # The titles of the records relations link to, by title, read once per
-  # related collection.
-  defp titles(mod, collection, table, columns) do
+  # related collection the actor may link to (`:link_to`).
+  defp titles(mod, collection, table, columns, opts) do
     for column <- columns,
         %Field{type: "relation", options: %{"collection_id" => target}} = field <-
           [Collection.field(collection, column["field"])],
@@ -618,14 +618,15 @@ defmodule Cardbox.Import do
           |> Enum.flat_map(&relation_names/1)
           |> Enum.uniq()
 
-        Map.put(acc, field.key, ids_by_title(mod, target, names))
+        Map.put(acc, field.key, ids_by_title(mod, target, names, opts))
     end
   end
 
-  defp ids_by_title(_mod, _target, []), do: %{}
+  defp ids_by_title(_mod, _target, [], _opts), do: %{}
 
-  defp ids_by_title(mod, target, names) do
+  defp ids_by_title(mod, target, names, opts) do
     with %Collection{} = related <- mod.get_collection(target),
+         :ok <- Store.allow(mod, opts, :link_to, related),
          %Field{} = title <- Collection.title_field(related),
          {:ok, records} <- mod.list(related, nil, limit: 100_000) do
       wanted = MapSet.new(names, &String.downcase/1)

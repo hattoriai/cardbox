@@ -295,7 +295,7 @@ if Code.ensure_loaded?(Masu.Source) do
     end
 
     defp editor(%Field{type: "relation"} = field, assigns) do
-      relation = %{cardbox: assigns.cardbox, field: field}
+      relation = %{cardbox: assigns.cardbox, field: field, actor: assigns[:actor]}
       &__MODULE__.Editors.relation(Map.put(&1, :relation, relation))
     end
 

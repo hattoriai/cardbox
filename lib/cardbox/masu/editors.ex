@@ -39,6 +39,7 @@ if Code.ensure_loaded?(Masu.Source) do
         module={Cardbox.RelationPicker}
         id={"cardbox-relation-#{@relation.field.key}-#{@id}"}
         cardbox={@relation.cardbox}
+        actor={@relation[:actor]}
         field={@relation.field}
         name={@field.name}
         linked={@linked}

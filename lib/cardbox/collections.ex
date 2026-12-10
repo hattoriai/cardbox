@@ -125,21 +125,22 @@ defmodule Cardbox.Collections do
     end
   end
 
-  # A two-way relation adds a field to its other collection too: the
-  # actor changes that collection's fields as well.
+  # A relation to another collection: the actor may link to its records
+  # (`:link_to`) and, for a two-way relation, which adds a field to it,
+  # change its fields as well.
   defp allow_other_side(mod, collection, %{"type" => "relation", "options" => options}, opts)
        when is_map(options) do
     options = stringify(options)
 
-    case {options["collection_id"], options["two_way"]} do
-      {id, true} when is_integer(id) and id != collection.id ->
-        case get(mod, id) do
-          nil -> :ok
-          target -> Store.allow(mod, opts, :change_fields, target)
-        end
-
-      _other ->
-        :ok
+    with id when is_integer(id) and id != collection.id <- options["collection_id"],
+         %Collection{} = target <- get(mod, id),
+         :ok <- Store.allow(mod, opts, :link_to, target) do
+      if options["two_way"] == true,
+        do: Store.allow(mod, opts, :change_fields, target),
+        else: :ok
+    else
+      {:error, _} = error -> error
+      _other -> :ok
     end
   end
 

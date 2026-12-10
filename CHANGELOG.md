@@ -42,6 +42,12 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `gallery` is a view type of Cardbox's: an app with a view type of that
   name of its own gives it another name.
 
+- `allow?/3` is asked `:link_to` of a collection a relation links to:
+  before a relation to it is added, before `Cardbox.RelationPicker`
+  searches it (it takes the `actor`; `Cardbox.Masu.table/1` gives its
+  own), and before an import finds its records by title. True by
+  default: answer whether the actor may read it.
+
 ### Fixed
 
 - A two-way relation asks `allow?/3` for `:change_fields` on its other

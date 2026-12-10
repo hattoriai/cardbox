@@ -605,7 +605,7 @@ if Code.ensure_loaded?(Masu.Source) do
 
     defp update(mod, collection, write, opts) do
       Masu.Write.each(write, fn change ->
-        params = people_ids(collection, change.params, opts[:people])
+        params = people_ids(collection, given(change.params), opts[:people])
         expect = people_ids(collection, expect(collection, change), opts[:people])
 
         case mod.update(collection, change.row["id"], params, actor: opts[:actor], expect: expect) do
@@ -617,7 +617,7 @@ if Code.ensure_loaded?(Masu.Source) do
 
     defp create(mod, collection, write, opts) do
       Masu.Write.each(write, fn change ->
-        case mod.insert(collection, people_ids(collection, change.params, opts[:people]),
+        case mod.insert(collection, people_ids(collection, given(change.params), opts[:people]),
                actor: opts[:actor]
              ) do
           {:ok, record} -> {:ok, hd(rows(mod, collection, [record], opts[:people]))}
@@ -645,6 +645,15 @@ if Code.ensure_loaded?(Masu.Source) do
           field && Type.kind(field) != :list,
           into: %{},
           do: {key, value}
+    end
+
+    # A list an editor posts, without the blank it posts so that an empty
+    # list is posted at all.
+    defp given(params) do
+      Map.new(params, fn
+        {key, list} when is_list(list) -> {key, Enum.reject(list, &(&1 == ""))}
+        pair -> pair
+      end)
     end
 
     # The names a person field's cell shows, as the ids Cardbox keeps; of

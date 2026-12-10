@@ -352,6 +352,21 @@ defmodule Cardbox.BindingsTest do
 
       assert Box.get(c, a.id).data["helpers"] == ["ada", "bo"]
 
+      # As the form posts them: ids, with its blank (an empty list too).
+      %{results: %{0 => {:ok, _}}} =
+        write.(%{"helpers" => ["", "bo"], "blocked_by" => ["", "#{b.id}"]}, %{
+          "helpers" => {:version, 1},
+          "blocked_by" => {:version, 1}
+        })
+
+      assert %{"helpers" => ["bo"], "blocked_by" => [b_id]} = Box.get(c, a.id).data
+      assert b_id == b.id
+
+      %{results: %{0 => {:ok, _}}} =
+        write.(%{"blocked_by" => [""]}, %{"blocked_by" => {:version, 1}})
+
+      refute Box.get(c, a.id).data["blocked_by"]
+
       # A relation's editor searches the related records, without those
       # it links to, and links the one picked.
       [row_b] = Cardbox.Masu.rows(Box, c, [Box.get(c, b.id)], people)
@@ -394,7 +409,7 @@ defmodule Cardbox.BindingsTest do
       assert socket.assigns.results == []
 
       {:noreply, socket} = RelationPicker.handle_event("search", %{"value" => "Build"}, socket)
-      {:noreply, socket} = RelationPicker.handle_event("link", %{"id" => "#{b.id}"}, socket)
+      {:noreply, socket} = RelationPicker.handle_event("link", %{"id" => b.id}, socket)
       assert socket.assigns.linked == [{a.id, "Design"}, {b.id, "Build"}]
 
       # The one linked tells the form it changed, as a box ticked does.

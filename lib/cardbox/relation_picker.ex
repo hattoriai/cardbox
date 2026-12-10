@@ -51,6 +51,7 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
 
     def handle_event("link", %{"id" => id}, socket) do
       %{linked: linked, results: results} = socket.assigns
+      id = to_string(id)
 
       linked =
         case Enum.find(results, fn {rid, _title} -> to_string(rid) == id end) do
@@ -98,6 +99,7 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
           <span class="cardbox-link">{title}</span>
         </label>
         <input
+          id={@id <> "-search"}
           type="search"
           class="cardbox-editor-search"
           placeholder="Search to link"
@@ -110,7 +112,14 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
         />
         <ul :if={@results != []} class="cardbox-editor-results">
           <li :for={{id, title} <- @results}>
-            <button type="button" phx-click="link" phx-value-id={id} phx-target={@myself}>
+            <%!-- The button goes once linked: the search keeps the focus. --%>
+            <button
+              type="button"
+              phx-click={
+                JS.push("link", value: %{id: id}, target: @myself)
+                |> JS.focus(to: "#" <> @id <> "-search")
+              }
+            >
               {title}
             </button>
           </li>

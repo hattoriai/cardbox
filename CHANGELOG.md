@@ -42,6 +42,12 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `gallery` is a view type of Cardbox's: an app with a view type of that
   name of its own gives it another name.
 
+### Fixed
+
+- A two-way relation asks `allow?/3` for `:change_fields` on its other
+  collection too, which gains a field: an actor who may change one
+  collection's fields no longer adds a field to one they may not.
+
 ## [0.4.0] - 2026-12-10
 
 A table that saves its view's layout, pins columns, and shows money and

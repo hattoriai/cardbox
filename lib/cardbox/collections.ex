@@ -107,7 +107,10 @@ defmodule Cardbox.Collections do
   ## Fields
 
   def add_field(mod, %Collection{} = collection, attrs, opts) do
+    attrs = stringify(attrs)
+
     with :ok <- Store.allow(mod, opts, :change_fields, collection),
+         :ok <- allow_other_side(mod, collection, attrs, opts),
          {:ok, {collection, field}} <-
            Store.transaction(mod, &add_one_field(mod, &1, collection, attrs)) do
       Store.broadcast(
@@ -122,8 +125,28 @@ defmodule Cardbox.Collections do
     end
   end
 
+  # A two-way relation adds a field to its other collection too: the
+  # actor changes that collection's fields as well.
+  defp allow_other_side(mod, collection, %{"type" => "relation", "options" => options}, opts)
+       when is_map(options) do
+    options = stringify(options)
+
+    case {options["collection_id"], options["two_way"]} do
+      {id, true} when is_integer(id) and id != collection.id ->
+        case get(mod, id) do
+          nil -> :ok
+          target -> Store.allow(mod, opts, :change_fields, target)
+        end
+
+      _other ->
+        :ok
+    end
+  end
+
+  defp allow_other_side(_mod, _collection, _attrs, _opts), do: :ok
+
   defp add_one_field(mod, repo, collection, attrs) do
-    case do_add_field(mod, repo, collection, stringify(attrs)) do
+    case do_add_field(mod, repo, collection, attrs) do
       {:ok, collection, field} -> {:ok, {collection, field}}
       error -> error
     end

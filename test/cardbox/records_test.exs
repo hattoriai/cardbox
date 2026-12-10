@@ -203,6 +203,10 @@ defmodule Cardbox.RecordsTest do
 
       @impl Cardbox
       def allow?(%{role: :viewer}, action, _subject) when action != :create_collection, do: false
+
+      def allow?(%{only: name}, :change_fields, %Cardbox.Collection{name: other}),
+        do: name == other
+
       def allow?(_actor, _action, _subject), do: true
     end
 
@@ -222,6 +226,29 @@ defmodule Cardbox.RecordsTest do
 
       assert {:ok, _} =
                Strict.insert(collection, %{"Title" => "x"}, actor: %{id: 2, role: :editor})
+    end
+
+    test "a two-way relation asks for the other collection too: it gains a field" do
+      {:ok, mine} =
+        Strict.create_collection(%{name: "Mine", fields: [%{name: "T", type: "text"}]})
+
+      {:ok, theirs} =
+        Strict.create_collection(%{name: "Theirs", fields: [%{name: "T", type: "text"}]})
+
+      actor = %{id: 3, only: "Mine"}
+      relation = fn two_way -> %{collection_id: theirs.id, two_way: two_way} end
+
+      assert {:error, %Error{message: "not allowed to change fields"}} =
+               Strict.add_field(mine, %{name: "Both", type: "relation", options: relation.(true)},
+                 actor: actor
+               )
+
+      assert Strict.get_collection(theirs.id).fields |> length() == 1
+
+      assert {:ok, _} =
+               Strict.add_field(mine, %{name: "One", type: "relation", options: relation.(false)},
+                 actor: actor
+               )
     end
   end
 end

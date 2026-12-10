@@ -9,6 +9,7 @@ defmodule Cardbox.View do
   | `table` | Masu | `columns` (field keys, in order), `hidden`, `pinned` (`%{key => "start" or "end"}`), `widths` (`%{key => px}`) |
   | `board` | Narabe | `group_by` (a select, status, person or checkbox field), `hidden_groups`, `card_fields` |
   | `list` | Narabe | `fields` |
+  | `gallery` | the app (`Cardbox.Card`) | `cover` (a file or URL field), `card_fields`, `size` (`small`, `medium`, `large`), `fit` (`cover`, `contain`) |
   | `calendar` | Koyomi | `date_field` (a date field) |
   | `chart` | Fude | `kind`, `x` (and its `unit`), `y`, `color`, `title` (see `Cardbox.Fude`) |
   | `canvas` | Hakushi | `layout` (`%{record_id => %{"x" => x, "y" => y}}`), `edges` (a relation field) |
@@ -24,7 +25,7 @@ defmodule Cardbox.View do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @types ~w(table board list calendar chart canvas)
+  @types ~w(table board list gallery calendar chart canvas)
 
   @type t :: %__MODULE__{
           id: integer() | nil,

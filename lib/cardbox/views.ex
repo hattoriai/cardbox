@@ -116,6 +116,7 @@ defmodule Cardbox.Views do
   defp options_of("table", collection, options), do: table(collection, options)
   defp options_of("board", collection, options), do: board(collection, options)
   defp options_of("list", collection, options), do: keys(collection, options, ~w(fields))
+  defp options_of("gallery", collection, options), do: gallery(collection, options)
   defp options_of("calendar", collection, options), do: calendar(collection, options)
 
   defp options_of("chart", collection, options),
@@ -193,6 +194,42 @@ defmodule Cardbox.Views do
       if is_list(hidden),
         do: {:ok, Map.put(options, "group_by", field.key)},
         else: {:error, "a board's hidden_groups are a list, got: #{inspect(hidden)}"}
+    end
+  end
+
+  defp gallery(collection, options) do
+    with {:ok, options} <- keys(collection, options, ~w(card_fields)),
+         {:ok, options} <- cover(collection, options),
+         :ok <- one_of(options, "size", ~w(small medium large)) do
+      with :ok <- one_of(options, "fit", ~w(cover contain)), do: {:ok, options}
+    end
+  end
+
+  defp cover(_collection, %{"cover" => nil} = options), do: {:ok, Map.delete(options, "cover")}
+  defp cover(_collection, options) when not is_map_key(options, "cover"), do: {:ok, options}
+
+  defp cover(collection, options) do
+    with {:ok, field} <-
+           one_field(
+             collection,
+             options["cover"],
+             "a gallery's cover",
+             &(&1.type in ~w(file url))
+           ),
+         do: {:ok, Map.put(options, "cover", field.key)}
+  end
+
+  defp one_of(options, name, values) do
+    case options[name] do
+      nil ->
+        :ok
+
+      value ->
+        if value in values,
+          do: :ok,
+          else:
+            {:error,
+             "a gallery's #{name} is one of #{Enum.join(values, ", ")}, got: #{inspect(value)}"}
     end
   end
 

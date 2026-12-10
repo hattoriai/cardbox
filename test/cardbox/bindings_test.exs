@@ -2,6 +2,9 @@ defmodule Cardbox.BindingsTest do
   use CardboxTest.DataCase
 
   alias Cardbox.Masu.Source
+  alias Cardbox.RelationPicker
+  alias Masu.Write
+  alias Phoenix.LiveView.Socket
 
   setup do
     collection = tasks!()
@@ -330,11 +333,11 @@ defmodule Cardbox.BindingsTest do
       update = Cardbox.Masu.grid(Box, c, actor: {:scope, "ada"}, people: people)[:on_update]
 
       write = fn params, before ->
-        update.(%Masu.Write{
+        update.(%Write{
           grid: "tasks",
           op: :update,
           changes: [
-            %Masu.Write.Change{index: 0, id: a.id, row: row, params: params, before: before}
+            %Write.Change{index: 0, id: a.id, row: row, params: params, before: before}
           ]
         })
       end
@@ -356,40 +359,33 @@ defmodule Cardbox.BindingsTest do
       # it links to, and links the one picked.
       [row_b] = Cardbox.Masu.rows(Box, c, [Box.get(c, b.id)], people)
 
-      socket = %Phoenix.LiveView.Socket{
+      socket = %Socket{
         assigns: %{__changed__: %{}, myself: nil, flash: %{}}
       }
 
+      linked = Enum.zip(row_b["__data"]["blocked_by"], row_b["__titles"]["blocked_by"])
+
       {:ok, socket} =
-        Cardbox.Masu.RelationEditor.update(
+        RelationPicker.update(
           %{
             id: "r",
-            form_field: form[:value],
-            row: row_b,
-            label_id: "l",
-            relation: %{cardbox: Box, field: Collection.field(c, "blocked_by")}
+            cardbox: Box,
+            field: Collection.field(c, "blocked_by"),
+            name: "cell[value]",
+            linked: linked,
+            label_id: "l"
           },
           socket
         )
 
       assert socket.assigns.linked == [{a.id, "Design"}]
-
-      {:noreply, socket} =
-        Cardbox.Masu.RelationEditor.handle_event("search", %{"value" => "Build"}, socket)
-
+      {:noreply, socket} = RelationPicker.handle_event("search", %{"value" => "Build"}, socket)
       assert socket.assigns.results == [{b.id, "Build"}]
-
-      {:noreply, socket} =
-        Cardbox.Masu.RelationEditor.handle_event("search", %{"value" => "Design"}, socket)
-
+      {:noreply, socket} = RelationPicker.handle_event("search", %{"value" => "Design"}, socket)
       assert socket.assigns.results == []
 
-      {:noreply, socket} =
-        Cardbox.Masu.RelationEditor.handle_event("search", %{"value" => "Build"}, socket)
-
-      {:noreply, socket} =
-        Cardbox.Masu.RelationEditor.handle_event("link", %{"id" => "#{b.id}"}, socket)
-
+      {:noreply, socket} = RelationPicker.handle_event("search", %{"value" => "Build"}, socket)
+      {:noreply, socket} = RelationPicker.handle_event("link", %{"id" => "#{b.id}"}, socket)
       assert socket.assigns.linked == [{a.id, "Design"}, {b.id, "Build"}]
     end
 

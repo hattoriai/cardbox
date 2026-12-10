@@ -46,7 +46,7 @@ defmodule Cardbox.CustomViewsTest do
     assert {:error, %Error{message: message}} =
              Box.save_view(collection, %{name: "Roadmap", type: "timeline"})
 
-    assert message =~ "type is one of table, board, list, calendar, chart, canvas"
+    assert message =~ "type is one of table, board, list, gallery, calendar, chart, canvas"
   end
 
   test "a type of one's own is a key, and not one of Cardbox's" do

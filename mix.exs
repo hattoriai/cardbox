@@ -110,8 +110,10 @@ defmodule Cardbox.MixProject do
         Collections: [Cardbox.Collection, Cardbox.Field, Cardbox.Record, Cardbox.View],
         Types: [Cardbox.Type, Cardbox.Choice, Cardbox.FieldType],
         Queries: [Cardbox.Query, Cardbox.Filter, Cardbox.Sort],
-        Changes: [Cardbox.Event, Cardbox.Error],
+        Changes: [Cardbox.Event, Cardbox.Error, Cardbox.Import],
         "Drawn by": [
+          Cardbox.Card,
+          Cardbox.RelationPicker,
           Cardbox.Masu,
           Cardbox.Narabe,
           Cardbox.Koyomi,

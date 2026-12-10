@@ -7,6 +7,41 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `Cardbox.Import`: records from a CSV file (or tab- or
+  semicolon-separated), as a spreadsheet or Notion exports it. Its
+  columns are matched to fields by name, or added as fields of the type
+  their values have (numbers, money, percentages, dates, checkboxes,
+  links, emails, selects, multi-selects). Values are taken as people
+  write them (`1,200.50`, `$12.50`, `50%`, `December 31, 2026`, `Yes`,
+  `UI, Docs`), a select's new names are added to its choices, relations
+  link records by their titles, and people are found by name or email. A
+  value that is not one of its field is left empty and said, and the
+  records are added, all or none, as one event, `:records_imported`, with
+  them all (`Cardbox.Masu.relay/2` passes it on). Your module's
+  `import_table/4` runs it.
+- `Cardbox.Masu.table/1` edits the cells of several values: a
+  multi-select's choices and several people with a list to tick, and a
+  relation with a search of the related records. A multi-select takes
+  its choices' names apart by commas too (`"UI, Docs"`), so a paste
+  into its cell works, as do several people's names.
+- `Cardbox.RelationPicker`: the records a relation links to, in a form,
+  with a search of the related collection for others, for a form of your
+  own (a record's page).
+- A `gallery` view type: `cover` (a file field's first image, or a URL
+  field), `card_fields`, `size` and `fit`. `Cardbox.Card` gives a card's
+  `title/2`, `cover/3` and `values/4`, with the titles of the records
+  relations link to (`titles/3`) and numbers in their unit (`50%`,
+  `1,200 JPY`).
+
+### Changed
+
+- A board's cards (`Cardbox.Narabe`) show numbers in their unit and with
+  their thousands apart, as `Cardbox.Card` does.
+- `gallery` is a view type of Cardbox's: an app with a view type of that
+  name of its own gives it another name.
+
 ## [0.4.0] - 2026-12-10
 
 A table that saves its view's layout, pins columns, and shows money and

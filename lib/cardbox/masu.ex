@@ -79,7 +79,8 @@ if Code.ensure_loaded?(Masu.Source) do
     | date | `:date`, or `:datetime` with a time |
     | select, status | `:enum` of the choices' names, in their order |
     | person | `:enum` of the people's names, or `:text` of ids |
-    | multi-select, relation, several people | the names or titles, read-only |
+    | multi-select, several people | the names; a cell edits with a list to tick |
+    | relation | the titles of the records it links to; a cell edits with a search of them (`Cardbox.RelationPicker`) |
     | file | the files' names, each a link to it, read-only |
     | created at, updated at, by | read-only |
     | a type of your app's | by its kind, its `text/2` shown in `<span class="cardbox-value">` |
@@ -274,33 +275,31 @@ if Code.ensure_loaded?(Masu.Source) do
     # multi-select's choices or of the people, and a search of the
     # related records for a relation.
     defp with_editor(column, %Field{} = field, assigns) do
-      editor =
-        case field.type do
-          "multi_select" ->
-            options =
-              for c <- Field.choices(field),
-                  do: %{id: c["id"], name: c["name"], color: c["color"]}
-
-            &__MODULE__.Editors.ticks(Map.merge(&1, %{options: options, key: field.key}))
-
-          "person" when assigns.people != [] ->
-            if field.options["multiple"] do
-              options =
-                for p <- assigns.people, do: %{id: to_string(p.id), name: p.name, color: nil}
-
-              &__MODULE__.Editors.ticks(Map.merge(&1, %{options: options, key: field.key}))
-            end
-
-          "relation" ->
-            opts = %{cardbox: assigns.cardbox, field: field}
-            &__MODULE__.Editors.relation(Map.put(&1, :relation, opts))
-
-          _ ->
-            nil
-        end
-
-      if editor, do: Keyword.put(column, :editor, editor), else: column
+      case editor(field, assigns) do
+        nil -> column
+        editor -> Keyword.put(column, :editor, editor)
+      end
     end
+
+    defp editor(%Field{type: "multi_select"} = field, _assigns) do
+      options =
+        for c <- Field.choices(field), do: %{id: c["id"], name: c["name"], color: c["color"]}
+
+      &__MODULE__.Editors.ticks(Map.merge(&1, %{options: options, key: field.key}))
+    end
+
+    defp editor(%Field{type: "person", options: %{"multiple" => true}} = field, %{people: people})
+         when people != [] do
+      options = for p <- people, do: %{id: to_string(p.id), name: p.name, color: nil}
+      &__MODULE__.Editors.ticks(Map.merge(&1, %{options: options, key: field.key}))
+    end
+
+    defp editor(%Field{type: "relation"} = field, assigns) do
+      relation = %{cardbox: assigns.cardbox, field: field}
+      &__MODULE__.Editors.relation(Map.put(&1, :relation, relation))
+    end
+
+    defp editor(_field, _assigns), do: nil
 
     defp rich?(%Field{type: type}) when type not in @builtin, do: true
 

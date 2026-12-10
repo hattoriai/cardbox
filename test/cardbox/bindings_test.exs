@@ -218,7 +218,7 @@ defmodule Cardbox.BindingsTest do
   end
 
   describe "Cardbox.Masu.table" do
-    import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+    import Phoenix.LiveViewTest, only: [rendered_to_string: 1, render_component: 2]
     import Phoenix.Component, only: [sigil_H: 2]
 
     test "takes Masu's actions, and gives them to the grid", %{collection: c} do
@@ -312,17 +312,14 @@ defmodule Cardbox.BindingsTest do
 
       # The ticks of a multi-select: its choices, those of the row ticked.
       [row] = Cardbox.Masu.rows(Box, c, [Box.get(c, a.id)], people)
-      form = Phoenix.Component.to_form(%{"value" => nil}, as: "cell")
-
+      # As Masu renders it: its cell editor, which calls the editor.
       html =
-        rendered_to_string(
-          cols["tags"].editor.(%{
-            __changed__: nil,
-            field: form[:value],
-            row: row,
-            label_id: "l",
-            id: a.id
-          })
+        render_component(Masu.CellEditor,
+          id: "tasks-cell-editor",
+          grid: "tasks",
+          scope: nil,
+          column: Masu.Column.new(Map.drop(cols["tags"], [:inner_block, :__slot__])),
+          editor: %{id: a.id, key: "tags", row: row, value: row["tags"], version: 1}
         )
 
       tags = Map.new(Field.choices(Collection.field(c, "tags")), &{&1["name"], &1["id"]})
@@ -358,6 +355,18 @@ defmodule Cardbox.BindingsTest do
       # A relation's editor searches the related records, without those
       # it links to, and links the one picked.
       [row_b] = Cardbox.Masu.rows(Box, c, [Box.get(c, b.id)], people)
+
+      html =
+        render_component(Masu.CellEditor,
+          id: "tasks-cell-editor",
+          grid: "tasks",
+          scope: nil,
+          column: Masu.Column.new(Map.drop(cols["blocked_by"], [:inner_block, :__slot__])),
+          editor: %{id: b.id, key: "blocked_by", row: row_b, value: nil, version: 1}
+        )
+
+      assert html =~ ~s(name="cell[value][]" value="#{a.id}" checked)
+      assert html =~ "Design"
 
       socket = %Socket{
         assigns: %{__changed__: %{}, myself: nil, flash: %{}}

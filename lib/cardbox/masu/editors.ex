@@ -8,16 +8,11 @@ if Code.ensure_loaded?(Masu.Source) do
 
     # A list to tick: a multi-select's choices, or the people. Each
     # option is %{id, name, color}.
-    attr(:field, Phoenix.HTML.FormField, required: true)
-    attr(:row, :map, required: true)
-    attr(:key, :string, required: true)
-    attr(:options, :list, required: true)
-    attr(:label_id, :string, required: true)
-    attr(:rest, :global)
-
     def ticks(assigns) do
+      # Masu calls an editor with a plain map, not a component's assigns:
+      # no `assign/3` here, and no `attr` (its defaults assign).
       assigns =
-        assign(assigns, :chosen, assigns.row["__data"] |> Map.get(assigns.key) |> List.wrap())
+        Map.put(assigns, :chosen, assigns.row["__data"] |> Map.get(assigns.key) |> List.wrap())
 
       ~H"""
       <fieldset class="cardbox-editor" aria-labelledby={@label_id}>
@@ -33,18 +28,11 @@ if Code.ensure_loaded?(Masu.Source) do
 
     # A relation: the records it links to, to untick, and a search of the
     # related collection for others.
-    attr(:field, Phoenix.HTML.FormField, required: true)
-    attr(:row, :map, required: true)
-    attr(:id, :any, required: true)
-    attr(:relation, :map, required: true)
-    attr(:label_id, :string, required: true)
-    attr(:rest, :global)
-
     def relation(assigns) do
       key = assigns.relation.field.key
       ids = assigns.row["__data"] |> Map.get(key) |> List.wrap()
       titles = (assigns.row["__titles"] || %{}) |> Map.get(key, [])
-      assigns = assign(assigns, :linked, Enum.zip(ids, titles))
+      assigns = Map.put(assigns, :linked, Enum.zip(ids, titles))
 
       ~H"""
       <.live_component

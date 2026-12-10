@@ -90,7 +90,7 @@ defmodule Cardbox.BindingsTest do
       assert title[:key] == "title"
       assert Enum.find(rest, &(&1[:key] == "points"))[:hidden]
       assert Enum.find(rest, &(&1[:key] == "owner"))[:values] == ["Ada Lovelace"]
-      refute Enum.find(rest, &(&1[:key] == "blocked_by"))[:editable]
+      assert Enum.find(rest, &(&1[:key] == "blocked_by"))[:editable]
     end
 
     test "columns pin to a side, and show money and percentages", %{collection: c} do
@@ -285,6 +285,112 @@ defmodule Cardbox.BindingsTest do
       """
 
       assert grid_assigns(plain)[:on_layout] == nil
+    end
+
+    test "cells of several values edit: a multi-select's ticks, people's, a relation's search", %{
+      collection: c,
+      a: a,
+      b: b
+    } do
+      {:ok, c} = Box.add_field(c, %{name: "Helpers", type: "person", options: %{multiple: true}})
+      people = [%{id: "ada", name: "Ada Lovelace"}, %{id: "bo", name: "Bo"}]
+      assigns = %{c: c, people: people}
+
+      rendered = ~H"""
+      <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} actor={{:scope, "ada"}}
+        people={@people} />
+      """
+
+      %{col: cols} = grid_assigns(rendered)
+      cols = Map.new(cols, &{&1.key, &1})
+      assert is_function(cols["tags"].editor, 1) and cols["tags"].editable
+      assert is_function(cols["helpers"].editor, 1)
+      assert is_function(cols["blocked_by"].editor, 1) and cols["blocked_by"].editable
+
+      # The ticks of a multi-select: its choices, those of the row ticked.
+      [row] = Cardbox.Masu.rows(Box, c, [Box.get(c, a.id)], people)
+      form = Phoenix.Component.to_form(%{"value" => nil}, as: "cell")
+
+      html =
+        rendered_to_string(
+          cols["tags"].editor.(%{
+            __changed__: nil,
+            field: form[:value],
+            row: row,
+            label_id: "l",
+            id: a.id
+          })
+        )
+
+      tags = Map.new(Field.choices(Collection.field(c, "tags")), &{&1["name"], &1["id"]})
+      assert html =~ ~s(value="#{tags["UI"]}" checked)
+      refute html =~ ~s(value="#{tags["Bug"]}" checked)
+
+      # Saved, as Masu gives a write: ticks, a paste of names, people.
+      update = Cardbox.Masu.grid(Box, c, actor: {:scope, "ada"}, people: people)[:on_update]
+
+      write = fn params, before ->
+        update.(%Masu.Write{
+          grid: "tasks",
+          op: :update,
+          changes: [
+            %Masu.Write.Change{index: 0, id: a.id, row: row, params: params, before: before}
+          ]
+        })
+      end
+
+      %{results: %{0 => {:ok, _}}} =
+        write.(%{"tags" => [tags["Bug"], tags["Docs"], ""]}, %{"tags" => {:version, 1}})
+
+      assert Box.get(c, a.id).data["tags"] == [tags["Bug"], tags["Docs"]]
+
+      %{results: %{0 => {:ok, _}}} = write.(%{"tags" => "UI, Docs"}, %{"tags" => "Bug, Docs"})
+      assert Box.get(c, a.id).data["tags"] == [tags["Docs"], tags["UI"]]
+
+      %{results: %{0 => {:ok, _}}} =
+        write.(%{"helpers" => "Ada Lovelace, Bo"}, %{"helpers" => nil})
+
+      assert Box.get(c, a.id).data["helpers"] == ["ada", "bo"]
+
+      # A relation's editor searches the related records, without those
+      # it links to, and links the one picked.
+      [row_b] = Cardbox.Masu.rows(Box, c, [Box.get(c, b.id)], people)
+
+      socket = %Phoenix.LiveView.Socket{
+        assigns: %{__changed__: %{}, myself: nil, flash: %{}}
+      }
+
+      {:ok, socket} =
+        Cardbox.Masu.RelationEditor.update(
+          %{
+            id: "r",
+            form_field: form[:value],
+            row: row_b,
+            label_id: "l",
+            relation: %{cardbox: Box, field: Collection.field(c, "blocked_by")}
+          },
+          socket
+        )
+
+      assert socket.assigns.linked == [{a.id, "Design"}]
+
+      {:noreply, socket} =
+        Cardbox.Masu.RelationEditor.handle_event("search", %{"value" => "Build"}, socket)
+
+      assert socket.assigns.results == [{b.id, "Build"}]
+
+      {:noreply, socket} =
+        Cardbox.Masu.RelationEditor.handle_event("search", %{"value" => "Design"}, socket)
+
+      assert socket.assigns.results == []
+
+      {:noreply, socket} =
+        Cardbox.Masu.RelationEditor.handle_event("search", %{"value" => "Build"}, socket)
+
+      {:noreply, socket} =
+        Cardbox.Masu.RelationEditor.handle_event("link", %{"id" => "#{b.id}"}, socket)
+
+      assert socket.assigns.linked == [{a.id, "Design"}, {b.id, "Build"}]
     end
 
     # The assigns of the grid (a LiveComponent) the table renders.

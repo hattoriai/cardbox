@@ -184,6 +184,7 @@ if Code.ensure_loaded?(Masu.Source) do
       {columns, grid} = assigns.cardbox |> grid(assigns.collection, opts) |> Keyword.pop(:columns)
       fields = Map.new(assigns.collection.fields, &{&1.key, &1})
       {rich, plain} = Enum.split_with(columns, &rich?(fields[&1[:key]]))
+      rich = Enum.map(rich, &with_editor(&1, fields[&1[:key]], assigns))
       order = Enum.map_join(columns, ",", & &1[:key])
 
       grid = if assigns.filterable, do: grid, else: Keyword.put(grid, :filter_bar, false)
@@ -233,6 +234,7 @@ if Code.ensure_loaded?(Masu.Source) do
           hidden={c[:hidden]}
           width={c[:width]}
           pinned={c[:pinned]}
+          editor={c[:editor]}
           filterable={@filterable}
         >
           <.cell field={@fields[c[:key]]} row={row} people={@people_by_id} />
@@ -266,6 +268,38 @@ if Code.ensure_loaded?(Masu.Source) do
       |> Map.put("pinned", Map.new(pinned, fn {key, side} -> {key, to_string(side)} end))
       |> Map.put("widths", widths)
       |> Map.reject(fn {_name, value} -> value in [[], %{}] end)
+    end
+
+    # The editor of a cell of several values: a list to tick of a
+    # multi-select's choices or of the people, and a search of the
+    # related records for a relation.
+    defp with_editor(column, %Field{} = field, assigns) do
+      editor =
+        case field.type do
+          "multi_select" ->
+            options =
+              for c <- Field.choices(field),
+                  do: %{id: c["id"], name: c["name"], color: c["color"]}
+
+            &__MODULE__.Editors.ticks(Map.merge(&1, %{options: options, key: field.key}))
+
+          "person" when assigns.people != [] ->
+            if field.options["multiple"] do
+              options =
+                for p <- assigns.people, do: %{id: to_string(p.id), name: p.name, color: nil}
+
+              &__MODULE__.Editors.ticks(Map.merge(&1, %{options: options, key: field.key}))
+            end
+
+          "relation" ->
+            opts = %{cardbox: assigns.cardbox, field: field}
+            &__MODULE__.Editors.relation(Map.put(&1, :relation, opts))
+
+          _ ->
+            nil
+        end
+
+      if editor, do: Keyword.put(column, :editor, editor), else: column
     end
 
     defp rich?(%Field{type: type}) when type not in @builtin, do: true
@@ -493,8 +527,8 @@ if Code.ensure_loaded?(Masu.Source) do
 
     defp format(_field), do: []
 
-    defp editable?(%Field{type: "person"} = field, people),
-      do: people != [] and Type.kind(field) == :choice
+    defp editable?(%Field{type: "person"}, people), do: people != []
+    defp editable?(%Field{type: type}, _people) when type in ~w(multi_select relation), do: true
 
     defp editable?(%Field{} = field, _people),
       do: not Type.system?(field.type) and Type.kind(field) != :list
@@ -573,9 +607,7 @@ if Code.ensure_loaded?(Masu.Source) do
     defp update(mod, collection, write, opts) do
       Masu.Write.each(write, fn change ->
         params = people_ids(collection, change.params, opts[:people])
-
-        expect =
-          people_ids(collection, Map.take(change.before, Map.keys(change.params)), opts[:people])
+        expect = people_ids(collection, expect(collection, change), opts[:people])
 
         case mod.update(collection, change.row["id"], params, actor: opts[:actor], expect: expect) do
           {:ok, record} -> {:ok, hd(rows(mod, collection, [record], opts[:people]))}
@@ -604,7 +636,20 @@ if Code.ensure_loaded?(Masu.Source) do
       end)
     end
 
-    # The names a person field's cell shows, as the ids Cardbox keeps.
+    # The values the person saw, which the write expects: of the cells a
+    # value of one, not a list's text (Masu has checked them all), nor an
+    # editor's version of it.
+    defp expect(collection, change) do
+      for {key, value} <- Map.take(change.before, Map.keys(change.params)),
+          not match?({:version, _}, value),
+          field = Collection.field(collection, key),
+          field && Type.kind(field) != :list,
+          into: %{},
+          do: {key, value}
+    end
+
+    # The names a person field's cell shows, as the ids Cardbox keeps; of
+    # several people, a list or their names apart by commas.
     defp people_ids(_collection, params, people) when people in [nil, []], do: params
 
     defp people_ids(collection, params, people) do
@@ -612,8 +657,20 @@ if Code.ensure_loaded?(Masu.Source) do
 
       Map.new(params, fn {key, value} ->
         case Collection.field(collection, key) do
-          %Field{type: "person"} -> {key, Map.get(ids, value, value)}
-          _ -> {key, value}
+          %Field{type: "person", options: %{"multiple" => true}} when is_binary(value) ->
+            {key,
+             value
+             |> String.split(",")
+             |> Enum.map(&Map.get(ids, String.trim(&1), String.trim(&1)))}
+
+          %Field{type: "person"} when is_list(value) ->
+            {key, Enum.map(value, &Map.get(ids, &1, &1))}
+
+          %Field{type: "person"} ->
+            {key, Map.get(ids, value, value)}
+
+          _ ->
+            {key, value}
         end
       end)
     end

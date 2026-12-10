@@ -326,7 +326,7 @@ defmodule Cardbox.Type do
   defp do_cast("multi_select", %{options: options}, value, _opts) do
     choices = options["choices"]
 
-    with {:ok, values} <- list(value),
+    with {:ok, values} <- names(choices, value),
          {:ok, ids} <- map_ok(values, &choice(choices, &1)) do
       ids = MapSet.new(ids)
       {:ok, for(%{"id" => id} <- choices, MapSet.member?(ids, id), do: id)}
@@ -614,6 +614,17 @@ defmodule Cardbox.Type do
 
   defp record_id(%{id: id}), do: record_id(id)
   defp record_id(id), do: {:error, "is a list of record ids, got: #{inspect(id)}"}
+
+  # A multi-select's choices, or their names apart by commas ("UI, Docs",
+  # as a cell shows them and a CSV has them), unless a choice's name has
+  # the comma.
+  defp names(choices, value) when is_binary(value) do
+    if Choice.find(choices, value),
+      do: {:ok, [value]},
+      else: {:ok, value |> String.split(",") |> Enum.map(&String.trim/1)}
+  end
+
+  defp names(_choices, value), do: list(value)
 
   defp list(values) when is_list(values), do: {:ok, values}
   defp list(""), do: {:ok, []}

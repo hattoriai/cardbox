@@ -31,6 +31,20 @@ if Code.ensure_loaded?(Masu.Source) do
           {:noreply, socket}
         end
 
+    ## Actions
+
+    The table takes Masu's actions (`Masu.Action`) as the grid does: an
+    item of each row's menu (`:row_action`), of a column's header menu
+    (`:header_action`), of a cell's menu (`:cell_action`), and on the rows
+    selected (`:action`, with `selectable`), and `on_row_activate`, for a
+    click on a row's cells that do not edit. A record opened on a page of
+    its own:
+
+        <Cardbox.Masu.table cardbox={MyApp.Cardbox} collection={@collection} view={@view}
+          actor={@user}>
+          <:row_action label="Open" navigate={&~p"/records/\#{&1}"} />
+        </Cardbox.Masu.table>
+
     ## Columns
 
     | Field | Column |
@@ -72,9 +86,52 @@ if Code.ensure_loaded?(Masu.Source) do
     attr(:time_zone, :string, default: nil)
 
     attr(:rest, :global,
-      include: ~w(searchable height max_height wheel url history issho user scope locale),
+      include:
+        ~w(searchable height max_height wheel url history issho user scope locale selectable cell_menu on_select on_row_activate),
       doc: "attributes of `Masu.Components.data_grid/1`"
     )
+
+    # Masu's actions (`Masu.Action`), with their attributes, for the grid.
+    slot :action, doc: "an action on the rows selected, as Masu's" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:confirm, :string)
+      attr(:danger, :boolean)
+      attr(:keep_selection, :boolean)
+    end
+
+    slot :row_action, doc: "an item of each row's menu, as Masu's: `navigate` to open a record" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:navigate, :any)
+      attr(:patch, :any)
+      attr(:show, :any)
+      attr(:disabled, :any)
+      attr(:confirm, :string)
+      attr(:danger, :boolean)
+    end
+
+    slot :header_action, doc: "an item of a column's header menu, as Masu's" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:js, :any)
+      attr(:columns, :list)
+      attr(:types, :list)
+      attr(:show, :any)
+    end
+
+    slot :cell_action, doc: "an item of a cell's menu, as Masu's" do
+      attr(:label, :string, required: true)
+      attr(:on_action, :any)
+      attr(:event, :string)
+      attr(:js, :any)
+      attr(:columns, :list)
+      attr(:types, :list)
+      attr(:show, :any)
+    end
 
     @doc "A collection as a Masu grid, with chips for choices, people and relations."
     def table(assigns) do
@@ -96,6 +153,8 @@ if Code.ensure_loaded?(Masu.Source) do
       assigns =
         assign(assigns,
           grid: grid ++ [view: %{"cols" => order}],
+          # Masu's actions, given to the grid as they are.
+          actions: Map.take(assigns, [:action, :row_action, :header_action, :cell_action]),
           rich: rich,
           plain: plain,
           fields: fields,
@@ -103,7 +162,7 @@ if Code.ensure_loaded?(Masu.Source) do
         )
 
       ~H"""
-      <Masu.Components.data_grid {@grid} {@rest}>
+      <Masu.Components.data_grid {@grid} {@actions} {@rest}>
         <:col
           :for={c <- @plain}
           key={c[:key]}

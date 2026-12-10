@@ -125,7 +125,8 @@ defmodule Cardbox.Views do
   defp options_of(_type, _collection, options), do: {:ok, options}
 
   defp table(collection, options) do
-    with {:ok, options} <- keys(collection, options, ~w(columns hidden)) do
+    with {:ok, options} <- keys(collection, options, ~w(columns hidden)),
+         {:ok, options} <- pinned(collection, options) do
       case options["widths"] do
         nil ->
           {:ok, options}
@@ -138,6 +139,34 @@ defmodule Cardbox.Views do
       end
     end
   end
+
+  # The columns pinned to a side, "start" or "end", by their field's key.
+  defp pinned(_collection, %{"pinned" => nil} = options), do: {:ok, Map.delete(options, "pinned")}
+  defp pinned(_collection, options) when not is_map_key(options, "pinned"), do: {:ok, options}
+
+  defp pinned(collection, %{"pinned" => %{} = pinned} = options) do
+    Enum.reduce_while(pinned, {:ok, %{}}, fn {ref, side}, {:ok, acc} ->
+      case Collection.field(collection, ref) do
+        _field when side not in ~w(start end) ->
+          {:halt, {:error, "a pinned column is on the start or the end, got: #{inspect(side)}"}}
+
+        nil ->
+          {:cont, {:ok, acc}}
+
+        field ->
+          {:cont, {:ok, Map.put(acc, field.key, side)}}
+      end
+    end)
+    |> case do
+      {:ok, pinned} -> {:ok, Map.put(options, "pinned", pinned)}
+      error -> error
+    end
+  end
+
+  defp pinned(_collection, %{"pinned" => other}),
+    do:
+      {:error,
+       "a table's pinned columns are a map of field keys and sides, got: #{inspect(other)}"}
 
   defp widths(collection, widths, options) do
     widths =
@@ -305,7 +334,7 @@ defmodule Cardbox.Views do
     Map.new(options, fn
       {name, value} when value == key -> {name, nil}
       {name, list} when is_list(list) -> {name, Enum.reject(list, &(&1 == key))}
-      {"widths", %{} = widths} -> {"widths", Map.delete(widths, key)}
+      {name, %{} = map} when name in ~w(widths pinned) -> {name, Map.delete(map, key)}
       other -> other
     end)
     |> Enum.reject(fn {_name, value} -> is_nil(value) end)

@@ -92,6 +92,62 @@ defmodule Cardbox.BindingsTest do
       assert Enum.find(rest, &(&1[:key] == "owner"))[:values] == ["Ada Lovelace"]
       refute Enum.find(rest, &(&1[:key] == "blocked_by"))[:editable]
     end
+
+    test "columns pin to a side, and show money and percentages", %{collection: c} do
+      {:ok, c} =
+        Box.add_field(c, %{
+          name: "Price",
+          type: "number",
+          options: %{format: "currency", currency: "JPY"}
+        })
+
+      {:ok, c} = Box.add_field(c, %{name: "Share", type: "number", options: %{format: "percent"}})
+      view = %View{options: %{"pinned" => %{"title" => "start", "points" => "end"}}}
+      columns = Map.new(Cardbox.Masu.columns(c, view), &{&1[:key], &1})
+
+      assert columns["title"][:pinned] == :start
+      assert columns["points"][:pinned] == :end
+      refute columns["status"][:pinned]
+      assert columns["price"][:format] == [style: :currency, currency: "JPY"]
+      assert columns["share"][:format] == [style: :percent]
+      refute columns["points"][:format]
+    end
+
+    test "a layout as a view's options", %{collection: _c} do
+      layout = %Masu.Layout{
+        order: ["status", "title"],
+        hidden: ["points"],
+        pinned: %{"title" => :start},
+        widths: %{"title" => 240}
+      }
+
+      assert Cardbox.Masu.layout_options(%{"other" => 1}, layout) == %{
+               "other" => 1,
+               "columns" => ["status", "title"],
+               "hidden" => ["points"],
+               "pinned" => %{"title" => "start"},
+               "widths" => %{"title" => 240}
+             }
+
+      assert Cardbox.Masu.layout_options(%{"hidden" => ["x"]}, %Masu.Layout{order: ["title"]}) ==
+               %{"columns" => ["title"]}
+    end
+
+    test "a table view keeps its pinned columns, by key, on a side", %{collection: c} do
+      {:ok, view} =
+        Box.save_view(c, %{
+          name: "Pinned",
+          options: %{pinned: %{"Title" => "start", "gone" => "end"}}
+        })
+
+      assert view.options["pinned"] == %{"title" => "start"}
+
+      assert {:error, %Cardbox.Error{}} =
+               Box.update_view(c, view, %{options: %{pinned: %{"title" => "left"}}})
+
+      {:ok, c} = Box.delete_field(c, Cardbox.Collection.field(c, "title"))
+      assert Box.get_view(c, view.id).options["pinned"] in [nil, %{}]
+    end
   end
 
   describe "Cardbox.Hakushi" do
@@ -197,6 +253,38 @@ defmodule Cardbox.BindingsTest do
       assert %{filter_bar: false, col: cols} = grid_assigns(rendered)
       assert cols != [] and Enum.all?(cols, &(&1.filterable == false))
       refute Enum.any?(cols, &(&1[:sortable] == false))
+    end
+
+    test "save_layout: the person's layout is saved into the view", %{collection: c} do
+      {:ok, view} = Box.save_view(c, %{name: "All"})
+      assigns = %{c: c, view: view}
+
+      rendered = ~H"""
+      <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} view={@view}
+        actor={{:scope, "ada"}} save_layout />
+      """
+
+      %{on_layout: on_layout} = grid_assigns(rendered)
+
+      on_layout.(%Masu.Layout{
+        order: ["title", "status"],
+        hidden: ["tags"],
+        pinned: %{"title" => :start},
+        widths: %{"title" => 300}
+      })
+
+      assert %{
+               "columns" => ["title", "status"],
+               "hidden" => ["tags"],
+               "pinned" => %{"title" => "start"},
+               "widths" => %{"title" => 300}
+             } = Box.get_view(c, view.id).options
+
+      plain = ~H"""
+      <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} view={@view} />
+      """
+
+      assert grid_assigns(plain)[:on_layout] == nil
     end
 
     # The assigns of the grid (a LiveComponent) the table renders.

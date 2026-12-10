@@ -6,7 +6,7 @@ defmodule Cardbox.View do
 
   | Type | Shown with | Options |
   | --- | --- | --- |
-  | `table` | Masu | `columns` (field keys, in order), `hidden`, `widths` (`%{key => px}`) |
+  | `table` | Masu | `columns` (field keys, in order), `hidden`, `pinned` (`%{key => "start" or "end"}`), `widths` (`%{key => px}`) |
   | `board` | Narabe | `group_by` (a select, status, person or checkbox field), `hidden_groups`, `card_fields` |
   | `list` | Narabe | `fields` |
   | `calendar` | Koyomi | `date_field` (a date field) |

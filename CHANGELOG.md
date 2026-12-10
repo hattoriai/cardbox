@@ -38,7 +38,8 @@ related records, and a gallery view. An app's `allow?/3` is asked
   own (a record's page). A record linked fires the form's change event,
   as a box ticked does.
 - A `gallery` view type: `cover` (a file field's first image, or a URL
-  field), `card_fields`, `size` and `fit`. `Cardbox.Card` gives a card's
+  field), `card_fields`, `size`, `fit` and `shape` (a wide, square or tall
+  cover, as a book's). `Cardbox.Card` gives a card's
   `title/2`, `cover/3` and `values/4`, with the titles of the records
   relations link to (`titles/3`) and numbers in their unit (`50%`,
   `1,200 JPY`).

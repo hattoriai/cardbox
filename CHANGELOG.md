@@ -7,6 +7,36 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+A table that saves its view's layout, pins columns, and shows money and
+percentages. Needs Masu 0.10.1.
+
+### Added
+
+- `Cardbox.Masu.table/1` takes `save_layout`: a column the person moves,
+  hides, pins or resizes is saved into the view's options, as the actor,
+  for everyone who opens the view. `Cardbox.Masu.layout_options/2` gives
+  a view's options with a grid's layout, for an app that saves it its own
+  way with Masu's `on_layout`, which the table now passes on, as it does
+  `select`, `resizable` and `movable`.
+- A table view's `pinned` option: its columns pinned to the start or the
+  end, by field key (`%{"title" => "start"}`).
+- A currency number shows as money in its currency in a Masu grid, and a
+  percent number as the percentage it holds (`50` as `50%`).
+
+### Changed
+
+- Cardbox's Masu grids need Masu 0.10.1 (`~> 0.10.1`).
+- A view's grid reads its rows again when the view's query changes, not
+  when its options do (a column moved or resized): its source holds the
+  query only.
+
+### Fixed
+
+- A chart of a percent number writes it as the percentage it holds: an
+  average of `50` is `50%`, not `5000%`.
+
 ## [0.3.1] - 2026-12-10
 
 A table with no filters of its own, for an app that keeps a view's

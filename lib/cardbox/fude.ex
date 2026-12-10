@@ -98,7 +98,12 @@ if Code.ensure_loaded?(Fude.Chart) do
 
       with {:ok, rows} <- mod.group(collection, view, Keyword.merge(opts, by: by, value: value)) do
         people = Map.new(opts[:people] || [], &{to_string(&1.id), &1.name})
-        data = Enum.map(rows, &row(&1, x, unit, color, y_name, people))
+
+        data =
+          rows
+          |> Enum.map(&row(&1, x, unit, color, y_name, people))
+          |> Enum.map(&Map.update!(&1, y_name, fn v -> share(v, y_format) end))
+
         {:ok, draw(kind, data, x, unit, color, y_name, y_format, options["title"] || view.name)}
       end
     end
@@ -126,6 +131,12 @@ if Code.ensure_loaded?(Fude.Chart) do
 
     defp format(%Field{options: %{"format" => "percent"}}), do: :percent
     defp format(_field), do: :number
+
+    # A percent number is the percentage (50 for 50%); Fude's :percent
+    # writes a share (0.5 as 50%).
+    defp share(value, :percent) when is_number(value), do: value / 100
+    defp share(%Decimal{} = value, :percent), do: Decimal.div(value, 100)
+    defp share(value, _format), do: value
 
     # A group as a row of the chart's data, its values in words: a choice's
     # name, a person's, a month as its first day.

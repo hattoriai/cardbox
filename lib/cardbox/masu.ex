@@ -16,7 +16,7 @@ if Code.ensure_loaded?(Masu.Source) do
 
       * `view` - a saved `Cardbox.View`: its query is the grid's own, which
         the person's sorts and filters narrow, and its options its columns
-        (`columns`, `hidden`, `widths`);
+        (`columns`, `hidden`, `pinned`, `widths`);
       * `actor` - who edits, for the writes (and `"me"` in the view's query);
       * `people` - the people a person field picks from, `%{id, name}` (and a
         `color`); without them, a person is their id;
@@ -53,12 +53,28 @@ if Code.ensure_loaded?(Masu.Source) do
     has no filters of its own, so a filter is always the view's, and its
     columns still sort.
 
+    ## The layout of a view
+
+    With `save_layout`, a column the person moves, hides, pins or resizes is
+    saved into the view's options (`update_view`, as the actor, so your
+    `c:Cardbox.allow?/3` decides), for everyone who opens it:
+
+        <Cardbox.Masu.table cardbox={MyApp.Cardbox} collection={@collection} view={@view}
+          actor={@user} save_layout />
+
+    The view saved is a `:view_saved` event: a LiveView that reads the view
+    again on it (`subscribe/1`) gives it to the table, and the grids open
+    on the view take the new layout, except what their person has changed
+    and not saved. Without `save_layout`, the layout is the person's alone,
+    until they leave. An app that saves it its own way gives `on_layout`
+    (Masu's) and `layout_options/2`.
+
     ## Columns
 
     | Field | Column |
     | --- | --- |
     | text, url, email, phone | `:text` |
-    | number | `:integer` (format `integer`) or `:number` |
+    | number | `:integer` (format `integer`) or `:number`; money in its currency, and a percent number as the percentage it holds (`50` is `50%`) |
     | checkbox | `:boolean` |
     | date | `:date`, or `:datetime` with a time |
     | select, status | `:enum` of the choices' names, in their order |
@@ -99,9 +115,15 @@ if Code.ensure_loaded?(Masu.Source) do
         "`false` for a grid with no filters of its own: no filter bar and no filter on a header, for an app whose filters are the saved view's; its columns still sort"
     )
 
+    attr(:save_layout, :boolean,
+      default: false,
+      doc:
+        "saves the columns the person moves, hides, pins or resizes into the view's options, as the actor; see the layout of a view"
+    )
+
     attr(:rest, :global,
       include:
-        ~w(searchable height max_height wheel url history issho user scope locale selectable cell_menu on_select on_row_activate multi_sort),
+        ~w(searchable height max_height wheel url history issho user scope locale selectable cell_menu on_select on_row_activate on_layout multi_sort select resizable movable),
       doc: "attributes of `Masu.Components.data_grid/1`"
     )
 
@@ -166,6 +188,11 @@ if Code.ensure_loaded?(Masu.Source) do
 
       grid = if assigns.filterable, do: grid, else: Keyword.put(grid, :filter_bar, false)
 
+      grid =
+        if assigns.save_layout and assigns.view,
+          do: Keyword.put(grid, :on_layout, &save_layout(assigns, &1)),
+          else: grid
+
       assigns =
         assign(assigns,
           grid: grid ++ [view: %{"cols" => order}],
@@ -189,7 +216,9 @@ if Code.ensure_loaded?(Masu.Source) do
           editable={c[:editable]}
           hidden={c[:hidden]}
           width={c[:width]}
+          pinned={c[:pinned]}
           decimals={c[:decimals]}
+          format={c[:format]}
           filterable={@filterable}
         />
         <:col
@@ -203,12 +232,40 @@ if Code.ensure_loaded?(Masu.Source) do
           editable={c[:editable]}
           hidden={c[:hidden]}
           width={c[:width]}
+          pinned={c[:pinned]}
           filterable={@filterable}
         >
           <.cell field={@fields[c[:key]]} row={row} people={@people_by_id} />
         </:col>
       </Masu.Components.data_grid>
       """
+    end
+
+    # The person's layout, into the view's options; a view that cannot be
+    # saved (the actor may not) stays as it was.
+    defp save_layout(assigns, layout) do
+      %{cardbox: mod, collection: collection, view: view, actor: actor} = assigns
+      options = layout_options(view.options, layout)
+
+      if options != view.options,
+        do: mod.update_view(collection, view, %{options: options}, actor: actor)
+
+      :ok
+    end
+
+    @doc """
+    A view's options with a grid's layout (`%Masu.Layout{}`, as `on_layout`
+    gives it): its columns' order, the hidden ones, the pinned ones and
+    their widths.
+    """
+    @spec layout_options(map(), struct()) :: map()
+    def layout_options(options, %{order: order, hidden: hidden, pinned: pinned, widths: widths}) do
+      (options || %{})
+      |> Map.put("columns", order)
+      |> Map.put("hidden", hidden)
+      |> Map.put("pinned", Map.new(pinned, fn {key, side} -> {key, to_string(side)} end))
+      |> Map.put("widths", widths)
+      |> Map.reject(fn {_name, value} -> value in [[], %{}] end)
     end
 
     defp rich?(%Field{type: type}) when type not in @builtin, do: true
@@ -312,11 +369,13 @@ if Code.ensure_loaded?(Masu.Source) do
       [
         id: id,
         label: if(view, do: "#{collection.name}: #{view.name}", else: collection.name),
+        # The view's query only: its columns changed (a layout saved) are
+        # the same rows, which the grid does not read again.
         source:
           {__MODULE__.Source,
            mod: mod,
            collection: collection,
-           view: view,
+           view_query: view && view.query,
            people: people,
            opts: read_opts(mod, opts)},
         columns: columns(collection, view, people),
@@ -364,6 +423,7 @@ if Code.ensure_loaded?(Masu.Source) do
       order = options["columns"] || []
       hidden = MapSet.new(options["hidden"] || [])
       widths = options["widths"] || %{}
+      pinned = options["pinned"] || %{}
       rank = order |> Enum.with_index() |> Map.new()
 
       fields
@@ -378,14 +438,19 @@ if Code.ensure_loaded?(Masu.Source) do
         ]
         |> Keyword.merge(type(field, people))
         |> then(&if(w = widths[field.key], do: Keyword.put(&1, :width, w), else: &1))
+        |> then(&if(side = pin(pinned[field.key]), do: Keyword.put(&1, :pinned, side), else: &1))
       end)
     end
+
+    defp pin("start"), do: :start
+    defp pin("end"), do: :end
+    defp pin(_side), do: nil
 
     defp type(%Field{type: type} = field, people) do
       case {type, Type.kind(field)} do
         {_, :number} ->
           [type: if(field.options["format"] == "integer", do: :integer, else: :number)] ++
-            decimals(field)
+            decimals(field) ++ format(field)
 
         {_, :boolean} ->
           [type: :boolean]
@@ -409,6 +474,17 @@ if Code.ensure_loaded?(Masu.Source) do
 
     defp decimals(%Field{options: %{"decimals" => d}}) when is_integer(d), do: [decimals: d]
     defp decimals(_field), do: []
+
+    # Money in its currency, and a percent number as the percentage it is
+    # (50 is 50%).
+    defp format(%Field{options: %{"format" => "currency", "currency" => code}})
+         when is_binary(code),
+         do: [format: [style: :currency, currency: code]]
+
+    defp format(%Field{options: %{"format" => "percent"}}),
+      do: [format: [style: :unit, unit: "percent"]]
+
+    defp format(_field), do: []
 
     defp editable?(%Field{type: "person"} = field, people),
       do: people != [] and Type.kind(field) == :choice
@@ -578,8 +654,7 @@ if Code.ensure_loaded?(Masu.Source) do
       %{state | query: wire}
     end
 
-    defp base(%{view: nil}), do: %{}
-    defp base(%{view: view}), do: view.query
+    defp base(state), do: Map.get(state, :view_query) || %{}
 
     @impl true
     def count(%{mod: mod, collection: collection, query: query, opts: opts}) do

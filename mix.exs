@@ -1,7 +1,7 @@
 defmodule Cardbox.MixProject do
   use Mix.Project
 
-  @version "0.3.1"
+  @version "0.4.0"
   @source_url "https://github.com/hattoriai/cardbox"
 
   def project do
@@ -59,7 +59,7 @@ defmodule Cardbox.MixProject do
       {:telemetry, "~> 1.0"},
       # The views, each an optional binding (Cardbox.Masu, ...): the app
       # has the libraries of the views it shows.
-      {:masu, "~> 0.7", optional: true},
+      {:masu, "~> 0.10.1", optional: true},
       {:hakushi, "~> 0.6", optional: true},
       {:koyomi, "~> 0.2.1", optional: true},
       {:fude, "~> 0.7", optional: true},

@@ -168,5 +168,24 @@ defmodule Cardbox.CalendarChartTest do
       {:ok, chart} = Cardbox.Fude.build(Box, c, view)
       assert chart.datasets["data"] == [%{"Cost" => 185.5}]
     end
+
+    test "a percent number is the percentage: the chart writes 50 as 50%", %{collection: c} do
+      {:ok, c} =
+        Box.add_field(c, %{name: "Done share", type: "number", options: %{format: "percent"}})
+
+      for r <- Box.list(c) |> elem(1),
+          do: {:ok, _} = Box.update(c, r.id, %{"Done share" => 50})
+
+      {:ok, view} =
+        Box.save_view(c, %{
+          name: "Average",
+          type: "chart",
+          options: %{kind: "number", y: %{mean: "Done share"}}
+        })
+
+      {:ok, chart} = Cardbox.Fude.build(Box, c, view)
+      assert [%{"Mean done share" => share}] = chart.datasets["data"]
+      assert share == 0.5 or (is_struct(share, Decimal) and Decimal.equal?(share, "0.5"))
+    end
   end
 end

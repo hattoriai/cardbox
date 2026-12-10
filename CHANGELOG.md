@@ -18,6 +18,9 @@ own, and dependencies with no known security advisories.
   them to the grid: `:row_action` (an "Open" that opens a record on a page
   of its own), `:header_action`, `:cell_action` and `:action`, with
   `on_row_activate`, `on_select`, `selectable` and `cell_menu`.
+- `Cardbox.Masu.table/1` takes `filterable={false}`, for a grid with no
+  filters of its own when the app's filters are the saved view's, and
+  Masu's `multi_sort`.
 - `Cardbox.Narabe.card_values/4`: a card's values as the board's own card
   shows them, for a `:card` slot of your own.
 

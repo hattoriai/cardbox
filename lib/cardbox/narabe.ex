@@ -269,6 +269,17 @@ if Code.ensure_loaded?(Narabe.Components) do
       end
     end
 
+    @doc """
+    A card's values, as the board's own card shows them: the view's
+    `card_fields` that the record has, each `{field, text}`. For a `:card`
+    slot of your own that keeps them (a card with a link, say).
+    """
+    @spec card_values(Collection.t(), View.t(), Record.t(), [map()]) :: [{Field.t(), String.t()}]
+    def card_values(%Collection{} = collection, %View{} = view, %Record{} = record, people \\ []) do
+      names = Map.new(people, &{to_string(&1.id), &1.name})
+      values(record, card_fields(collection, view), names)
+    end
+
     defp card_fields(collection, %View{options: options}) do
       for ref <- options["card_fields"] || [],
           field = Collection.field(collection, ref),

@@ -313,5 +313,13 @@ defmodule Cardbox.BindingsTest do
       assert html =~ "Ada Lovelace"
       assert html =~ "UI"
     end
+
+    test "gives a card's values, for a card of the app's own", %{collection: c, view: view} do
+      {:ok, records} = Box.list(c, view)
+      design = Enum.find(records, &(&1.data["title"] == "Design"))
+
+      assert [{%{name: "Owner"}, "Ada Lovelace"} | _] =
+               Cardbox.Narabe.card_values(c, view, design, [%{id: "ada", name: "Ada Lovelace"}])
+    end
   end
 end

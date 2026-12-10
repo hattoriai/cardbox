@@ -158,6 +158,34 @@ defmodule Cardbox.BindingsTest do
     end
   end
 
+  describe "Cardbox.Masu.table" do
+    import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+    import Phoenix.Component, only: [sigil_H: 2]
+
+    test "takes Masu's actions, and gives them to the grid", %{collection: c} do
+      activate = fn _row -> :ok end
+      assigns = %{c: c, activate: activate}
+
+      rendered = ~H"""
+      <Cardbox.Masu.table id="tasks" cardbox={Box} collection={@c} actor={{:scope, "ada"}}
+        on_row_activate={@activate}>
+        <:row_action label="Open the record" navigate={&"/records/#{&1}"} />
+      </Cardbox.Masu.table>
+      """
+
+      assert %{on_row_activate: ^activate, row_action: [%{label: "Open the record"}]} =
+               grid_assigns(rendered)
+    end
+
+    # The assigns of the grid (a LiveComponent) the table renders.
+    defp grid_assigns(%Phoenix.LiveView.Component{assigns: assigns}), do: assigns
+
+    defp grid_assigns(%Phoenix.LiveView.Rendered{dynamic: dynamic}),
+      do: dynamic.(false) |> List.wrap() |> Enum.find_value(&grid_assigns/1)
+
+    defp grid_assigns(_other), do: nil
+  end
+
   describe "Cardbox.Narabe" do
     import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
     import Phoenix.Component, only: [sigil_H: 2]

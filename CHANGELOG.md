@@ -7,6 +7,13 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `Cardbox.Masu.table/1` takes Masu's actions (`Masu.Action`) and gives
+  them to the grid: `:row_action` (an "Open" that opens a record on a page
+  of its own), `:header_action`, `:cell_action` and `:action`, with
+  `on_row_activate`, `on_select`, `selectable` and `cell_menu`.
+
 ## [0.2.0] - 2026-10-26
 
 Field types of your app's own, a file field, and records that follow an

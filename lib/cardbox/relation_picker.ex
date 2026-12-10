@@ -17,8 +17,13 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
     the related collection is searched only if your module's `allow?/3`
     lets them link to it (`:link_to`). `Cardbox.Masu.table/1` edits a
     relation's cell with it, as its actor.
+
+    A record linked fires the form's change event, as a box ticked does,
+    so a form that saves as it changes (`phx-change`) saves it.
     """
     use Phoenix.LiveComponent
+
+    alias Phoenix.LiveView.JS
 
     alias Cardbox.Collection
 
@@ -35,6 +40,7 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
        |> assign(linked: linked, query: socket.assigns[:query] || "")
        |> assign_new(:results, fn -> [] end)
        |> assign_new(:actor, fn -> nil end)
+       |> assign_new(:added, fn -> [] end)
        |> assign_new(:label_id, fn -> nil end)}
     end
 
@@ -53,7 +59,10 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
         end
 
       results = Enum.reject(results, fn {rid, _title} -> to_string(rid) == id end)
-      {:noreply, assign(socket, linked: linked, results: results)}
+      added = for {rid, _title} <- linked, to_string(rid) == id, do: rid
+
+      {:noreply,
+       assign(socket, linked: linked, results: results, added: socket.assigns.added ++ added)}
     end
 
     # The related collection's records with the words, without those it
@@ -79,7 +88,13 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
       <fieldset id={@id} class="cardbox-editor cardbox-relation-editor" aria-labelledby={@label_id}>
         <input type="hidden" name={@name <> "[]"} value="" />
         <label :for={{id, title} <- @linked} class="cardbox-editor-option">
-          <input type="checkbox" name={@name <> "[]"} value={id} checked />
+          <input
+            type="checkbox"
+            name={@name <> "[]"}
+            value={id}
+            checked
+            phx-mounted={id in @added && JS.dispatch("input")}
+          />
           <span class="cardbox-link">{title}</span>
         </label>
         <input

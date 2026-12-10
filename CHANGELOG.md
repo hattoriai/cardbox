@@ -28,7 +28,8 @@ and Cardbox follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   into its cell works, as do several people's names.
 - `Cardbox.RelationPicker`: the records a relation links to, in a form,
   with a search of the related collection for others, for a form of your
-  own (a record's page).
+  own (a record's page). A record linked fires the form's change event,
+  as a box ticked does.
 - A `gallery` view type: `cover` (a file field's first image, or a URL
   field), `card_fields`, `size` and `fit`. `Cardbox.Card` gives a card's
   `title/2`, `cover/3` and `values/4`, with the titles of the records

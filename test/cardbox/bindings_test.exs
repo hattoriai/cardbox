@@ -396,6 +396,13 @@ defmodule Cardbox.BindingsTest do
       {:noreply, socket} = RelationPicker.handle_event("search", %{"value" => "Build"}, socket)
       {:noreply, socket} = RelationPicker.handle_event("link", %{"id" => "#{b.id}"}, socket)
       assert socket.assigns.linked == [{a.id, "Design"}, {b.id, "Build"}]
+
+      # The one linked tells the form it changed, as a box ticked does.
+      html = socket.assigns |> RelationPicker.render() |> rendered_to_string()
+      [_, build] = String.split(html, ~s(value="#{b.id}"))
+      assert build =~ ~r/^[^>]*phx-mounted/
+      [_, design] = String.split(html, ~s(value="#{a.id}"))
+      refute design =~ ~r/^[^>]*phx-mounted/
     end
 
     # The assigns of the grid (a LiveComponent) the table renders.

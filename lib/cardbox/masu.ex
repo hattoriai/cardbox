@@ -407,6 +407,13 @@ if Code.ensure_loaded?(Masu.Source) do
       :ok
     end
 
+    def relay(%Cardbox.Event{type: :records_imported, records: records}, grid) do
+      for record <- records,
+          do: send(self(), {Masu.Live, topic(grid), {:upsert, %{"id" => record.id}}})
+
+      :ok
+    end
+
     def relay(%Cardbox.Event{type: :record_deleted, record: record}, grid) do
       send(self(), {Masu.Live, topic(grid), {:delete, record.id}})
       :ok

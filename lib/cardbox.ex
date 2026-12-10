@@ -286,6 +286,16 @@ defmodule Cardbox do
       def insert(collection, values, opts \\ []),
         do: Cardbox.Records.insert(__MODULE__, collection, values, opts)
 
+      @doc """
+      Imports a table (`Cardbox.Import.read/2`) into the collection: the
+      new fields and choices its `columns` (`Cardbox.Import.columns/3`)
+      need, and its rows as records, all of them or none. Gives the
+      collection, the `records` and the values `skipped`, `{row, column,
+      message}`.
+      """
+      def import_table(collection, table, columns, opts \\ []),
+        do: Cardbox.Import.run(__MODULE__, collection, table, columns, opts)
+
       @doc "Adds records, all of them or none."
       def insert_all(collection, list, opts \\ []),
         do: Cardbox.Records.insert_all(__MODULE__, collection, list, opts)

@@ -20,7 +20,8 @@ defmodule Cardbox.Import do
 
   A value that is not one of its field (a text in a number column) is
   left empty, and the result says which (`skipped`), rather than the
-  import refused. The records added are one event, `:records_imported`,
+  import refused. A column of ten values or more is of a type when nine
+  in ten of its values are: a stray `N/A` does not make it text. The records added are one event, `:records_imported`,
   with them all.
 
   ## Values

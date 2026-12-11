@@ -9,7 +9,7 @@ defmodule Cardbox.View do
   | `table` | Masu | `columns` (field keys, in order), `hidden`, `pinned` (`%{key => "start" or "end"}`), `widths` (`%{key => px}`) |
   | `board` | Narabe | `group_by` (a select, status, person or checkbox field), `hidden_groups`, `card_fields` |
   | `list` | Narabe | `fields` |
-  | `gallery` | the app (`Cardbox.Card`) | `cover` (a file or URL field), `card_fields`, `size` (`small`, `medium`, `large`), `fit` (`cover`, `contain`) |
+  | `gallery` | the app (`Cardbox.Card`) | `cover` (a file or URL field), `card_fields`, `size` (`small`, `medium`, `large`), `fit` (`cover`, `contain`), `shape` (`wide`, `square`, `tall`) |
   | `calendar` | Koyomi | `date_field` (a date field) |
   | `chart` | Fude | `kind`, `x` (and its `unit`), `y`, `color`, `title` (see `Cardbox.Fude`) |
   | `canvas` | Hakushi | `layout` (`%{record_id => %{"x" => x, "y" => y}}`), `edges` (a relation field) |

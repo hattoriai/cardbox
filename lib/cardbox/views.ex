@@ -201,7 +201,9 @@ defmodule Cardbox.Views do
     with {:ok, options} <- keys(collection, options, ~w(card_fields)),
          {:ok, options} <- cover(collection, options),
          :ok <- one_of(options, "size", ~w(small medium large)) do
-      with :ok <- one_of(options, "fit", ~w(cover contain)), do: {:ok, options}
+      with :ok <- one_of(options, "fit", ~w(cover contain)),
+           :ok <- one_of(options, "shape", ~w(wide square tall)),
+           do: {:ok, options}
     end
   end
 

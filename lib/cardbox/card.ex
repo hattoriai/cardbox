@@ -10,8 +10,9 @@ defmodule Cardbox.Card do
 
   A gallery view (`type: "gallery"`) has its `card_fields` and its
   `cover`, a file field (its first image) or a URL field (the image it
-  links to); `size` (`"small"`, `"medium"`, `"large"`) and `fit`
-  (`"cover"`, `"contain"`) say how the app draws it.
+  links to); `size` (`"small"`, `"medium"`, `"large"`), `fit`
+  (`"cover"`, `"contain"`) and the cover's `shape` (`"wide"`, `"square"`,
+  `"tall"`, as a book's) say how the app draws it.
   """
 
   alias Cardbox.{Choice, Collection, Field, Record, Type, View}

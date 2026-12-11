@@ -40,7 +40,8 @@ defmodule Cardbox.CardTest do
           cover: "Cover",
           card_fields: ["Authors", "Read"],
           size: "large",
-          fit: "contain"
+          fit: "contain",
+          shape: "tall"
         }
       })
 
@@ -48,13 +49,20 @@ defmodule Cardbox.CardTest do
              "cover" => "cover",
              "card_fields" => ["authors", "read"],
              "size" => "large",
-             "fit" => "contain"
+             "fit" => "contain",
+             "shape" => "tall"
            }
 
     assert {:ok, _} =
              Box.save_view(books, %{name: "By link", type: "gallery", options: %{cover: "Link"}})
 
-    for options <- [%{cover: "Title"}, %{cover: "Gone"}, %{size: "huge"}, %{fit: "stretch"}] do
+    for options <- [
+          %{cover: "Title"},
+          %{cover: "Gone"},
+          %{size: "huge"},
+          %{fit: "stretch"},
+          %{shape: "round"}
+        ] do
       assert {:error, %Error{}} =
                Box.save_view(books, %{name: "Bad", type: "gallery", options: options})
     end
